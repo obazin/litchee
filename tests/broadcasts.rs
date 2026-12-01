@@ -231,6 +231,49 @@ async fn players_returns_entries() {
 }
 
 #[tokio::test]
+async fn players_capture_performance_ratings() {
+    // Since API spec v2.0.183, `performances` is a map of FIDE time control
+    // to `{ rating, isUncertain }` (previously bare integers). The field is
+    // preserved verbatim in the entry's catch-all map, so the nested shape
+    // must round-trip intact.
+    let server = MockServer::start().await;
+    let body = concat!(
+        r#"[{"name":"Carlsen","performances":{"#,
+        r#""standard":{"rating":2850,"isUncertain":false},"#,
+        r#""blitz":{"rating":2900,"isUncertain":true}}}]"#,
+    );
+    Mock::given(method("GET"))
+        .and(path("/broadcast/t1/players"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .mount(&server)
+        .await;
+
+    let players = client(&server).broadcasts().players("t1").await.unwrap();
+    let performances = players[0]
+        .other
+        .get("performances")
+        .expect("performances field is captured");
+    let standard = performances.get("standard").expect("standard entry");
+    assert_eq!(
+        standard.get("rating").and_then(serde_json::Value::as_i64),
+        Some(2850),
+    );
+    assert_eq!(
+        standard
+            .get("isUncertain")
+            .and_then(serde_json::Value::as_bool),
+        Some(false),
+    );
+    let blitz = performances.get("blitz").expect("blitz entry");
+    assert_eq!(
+        blitz
+            .get("isUncertain")
+            .and_then(serde_json::Value::as_bool),
+        Some(true),
+    );
+}
+
+#[tokio::test]
 async fn by_user_streams_broadcasts() {
     let server = MockServer::start().await;
     let body = concat!(
