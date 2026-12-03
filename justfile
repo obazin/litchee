@@ -6,6 +6,10 @@
 
 repo := "obazin/litchee"
 
+# Recipe arguments also reach the shell as "$@", so a recipe can pass them on
+# without re-splitting a path that holds a space.
+set positional-arguments
+
 # Default recipe: list everything.
 default:
     @just --list
@@ -25,6 +29,21 @@ check-file-size:
 # a file-level allow saying so.
 check-fn-size:
     cargo clippy --all-targets --all-features -- -D warnings
+
+# --- Audit -------------------------------------------------------------------
+
+# Tests and coverage, clippy, spec operations against integration tests, size,
+# complexity, duplication, rule checks (CLAUDE.md's non-negotiables that a
+# search can see) and doc references, scored with fixed thresholds
+# (scripts/audit.py's METRICS table). Writes audit/<date>-audit.md and its JSON
+# snapshot, which the next run compares against.
+#   just audit                    # everything; cargo audit needs the network
+#   just audit --skip-advisories  # offline
+#   just audit --rules-only       # the rule checks alone, non-zero on a violation
+#
+# Run the deterministic audit and write its dated report.
+audit *ARGUMENTS:
+    python3 scripts/audit.py "$@"
 
 # --- Release automation ------------------------------------------------------
 

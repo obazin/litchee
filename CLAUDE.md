@@ -161,7 +161,13 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo fmt
 git submodule update --init --recursive   # fetch the vendored API spec
 nix flake check            # fmt + clippy + the suite, on the pinned toolchain
+just audit                 # the deterministic audit (see below)
 ```
+
+### The deterministic audit
+`just audit` (`scripts/audit.py`) measures the tree with tools and scores it with fixed thresholds, so two runs on the same commit give the same score and a change in the score is a change in the code. It writes `audit/<date>-audit.md` (the report) and `audit/<date>-audit.json` (the snapshot the next run diffs against), and nothing else in the repository. Commit both, so the next run has its baseline; run it on a clean tree when the report is meant to describe a commit (it says when the tree was not clean).
+
+Five weighted dimensions, each the mean of its metrics: **correctness** 30 % (failing suite, clippy warnings, panicking calls per 10k production lines), **robustness** 25 % (rule-check violations, line coverage of production code, spec operations no integration test mocks, failing consistency gates: file cap, MSRV against the pin, vendored spec at its recorded commit), **isolation** 20 % (files over 400 code lines, files over 80 % of the 900-line cap), **simplicity** 15 % (duplicated lines, functions over cyclomatic complexity 10), **readability** 10 % (rustfmt, rustdoc warnings, doc paths that do not exist, single-letter or abbreviated names). Every threshold and weight lives in the script's `METRICS` and `DIMENSIONS` tables; changing one changes what every later score means, so say so in the first report it applies to. Dependency advisories (`cargo audit`) are reported but never scored, since they depend on the day's database; `--skip-advisories` leaves them out. `--rules-only [--files FILE…]` runs the rule checks alone and exits non-zero on a violation. The measuring tools (lizard, cargo-llvm-cov with rustc's own LLVM tools, PyYAML) come from the dev shell.
 
 ## Definition of done (per endpoint/task)
 1. Code respects the size limits and folder organization above.
