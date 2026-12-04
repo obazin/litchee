@@ -39,6 +39,7 @@ check-fn-size:
 # snapshot, which the next run compares against.
 #   just audit                    # everything; cargo audit needs the network
 #   just audit --skip-advisories  # offline
+#   just audit --check            # non-zero when a gate fails or the score drops (CI adds --skip-advisories)
 #   just audit --rules-only       # the rule checks alone, non-zero on a violation
 #
 # Run the deterministic audit and write its dated report.

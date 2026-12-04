@@ -3,6 +3,7 @@
 into a score with fixed thresholds, and writes the report and a snapshot.
 
     python3 scripts/audit.py [--date YYYY-MM-DD] [--skip-advisories]
+    python3 scripts/audit.py --check [--skip-advisories]
     python3 scripts/audit.py --rules-only [--files FILE...]
     just audit
 
@@ -60,21 +61,23 @@ DIMENSIONS = [
 
 # Each metric scores 10 at `good` or better, 0 at `bad` or worse, linearly in
 # between (`good` above `bad` for a measure where more is better). A
-# dimension's score is the mean of its metrics' scores.
+# dimension's score is the mean of its metrics' scores. A `gate` metric is one
+# the CI check (`--check`) requires at its good value: a pass/fail fact (the
+# suite, clippy, rustfmt, rustdoc, a rule) rather than a measure to improve.
 METRICS = [
-    {"key": "failing_suites", "dimension": "correctness", "good": 0, "bad": 1,
+    {"key": "failing_suites", "dimension": "correctness", "good": 0, "bad": 1, "gate": True,
      "title": "Test suite failing (unit, integration and doc tests)"},
-    {"key": "clippy_warnings", "dimension": "correctness", "good": 0, "bad": 20,
+    {"key": "clippy_warnings", "dimension": "correctness", "good": 0, "bad": 20, "gate": True,
      "title": "Clippy warnings (the crate's `[lints]` and `clippy.toml`)"},
     {"key": "panics_per_10k", "dimension": "correctness", "good": 0, "bad": 10,
      "title": "`unwrap`/`expect`/`panic!`/`todo!`/`unimplemented!` per 10,000 code lines of production Rust"},
-    {"key": "rule_violations", "dimension": "robustness", "good": 0, "bad": 10,
+    {"key": "rule_violations", "dimension": "robustness", "good": 0, "bad": 10, "gate": True,
      "title": "Mechanically checked violations of the non-negotiable rules and hygiene"},
     {"key": "line_coverage", "dimension": "robustness", "good": 80, "bad": 40,
      "title": "Line coverage of production code in `src/` (`#[cfg(test)]` items left out), %"},
-    {"key": "untested_operations", "dimension": "robustness", "good": 0, "bad": 5,
+    {"key": "untested_operations", "dimension": "robustness", "good": 0, "bad": 5, "gate": True,
      "title": "Spec operations no integration test mocks (rule 5)"},
-    {"key": "consistency_gates_failing", "dimension": "robustness", "good": 0, "bad": 3,
+    {"key": "consistency_gates_failing", "dimension": "robustness", "good": 0, "bad": 3, "gate": True,
      "title": "Consistency gates failing"},
     {"key": "large_files_percent", "dimension": "isolation", "good": 0, "bad": 10,
      "title": "Production files over 400 code lines, % of files"},
@@ -84,13 +87,13 @@ METRICS = [
      "title": "Duplicated production code lines, %"},
     {"key": "complex_functions_percent", "dimension": "simplicity", "good": 0, "bad": 5,
      "title": "Functions of cyclomatic complexity over 10, % of functions"},
-    {"key": "unformatted_files", "dimension": "readability", "good": 0, "bad": 10,
+    {"key": "unformatted_files", "dimension": "readability", "good": 0, "bad": 10, "gate": True,
      "title": "Files rustfmt would change"},
-    {"key": "rustdoc_warnings", "dimension": "readability", "good": 0, "bad": 5,
+    {"key": "rustdoc_warnings", "dimension": "readability", "good": 0, "bad": 5, "gate": True,
      "title": "rustdoc warnings"},
-    {"key": "broken_doc_references", "dimension": "readability", "good": 0, "bad": 10,
+    {"key": "broken_doc_references", "dimension": "readability", "good": 0, "bad": 10, "gate": True,
      "title": "Paths named in the docs that do not exist"},
-    {"key": "naming_violations", "dimension": "readability", "good": 0, "bad": 50,
+    {"key": "naming_violations", "dimension": "readability", "good": 0, "bad": 50, "gate": True,
      "title": "Single-letter or abbreviated bindings and parameters (naming rule)"},
 ]
 
@@ -141,6 +144,9 @@ skip_advisories = "--skip-advisories" in command_line
 # `--rules-only [--files FILE...]`: run the rule checks alone, on the sites in
 # FILE... when given, and exit non-zero on a violation (fit for a git hook).
 rules_only = "--rules-only" in command_line
+# `--check`: the full audit, exiting non-zero when it fails the CI check (§ The
+# CI check below). CI runs it; the report is written either way.
+checking = "--check" in command_line
 
 
 def files_option():
@@ -1053,6 +1059,43 @@ for dimension in DIMENSIONS:
     dimensions.append({**dimension, "score": rounded(sum(own) / len(own))})
 total = rounded(10 * sum(dimension["weight"] * dimension["score"] for dimension in dimensions), 1)
 
+# ── The CI check ────────────────────────────────────────────────────────────
+
+# A change passes when every gate metric sits at its good value and the score
+# has not fallen below the newest snapshot committed at HEAD. That snapshot is
+# read from git, not from disk, so a run never becomes its own baseline; a
+# change that improves the score commits a new snapshot to raise the bar.
+
+
+def committed_baseline():
+    names = sorted(
+        name
+        for name in lines_of(run("git ls-tree --name-only HEAD audit/")["output"])
+        if re.fullmatch(r"audit/\d{4}-\d{2}-\d{2}-audit\.json", name)
+    )
+    if not names:
+        return None
+    # stdout alone: a git warning on stderr must not reach the JSON parser.
+    shown = subprocess.run(["git", "show", f"HEAD:{names[-1]}"], capture_output=True, text=True)
+    try:
+        return {"total": json.loads(shown.stdout)["total"], "file": names[-1]}
+    except (ValueError, KeyError, TypeError):
+        return {"total": None, "file": names[-1]}
+
+
+baseline = committed_baseline()
+check_failures = [
+    f"{metric['title']}: {metric['value']} (the gate requires {metric['good']})"
+    for metric in metrics
+    if metric.get("gate") and metric["score"] < 10
+]
+if baseline and baseline["total"] is None:
+    check_failures.append(f"The committed baseline `{baseline['file']}` holds no readable total")
+elif baseline and total < baseline["total"]:
+    check_failures.append(
+        f"Score {total} % is below the committed baseline's {baseline['total']} % (`{baseline['file']}`)"
+    )
+
 # ── Previous run ────────────────────────────────────────────────────────────
 
 audit_directory = Path("audit")
@@ -1125,6 +1168,23 @@ def tree_state():
     return f" · **working tree not clean** ({len(dirty_files)} changed paths): the figures describe the files on disk, not the commit"
 
 
+def check_lines():
+    against = (
+        f"the {baseline['total']} % of `{baseline['file']}`, the newest snapshot committed at `{commit}`"
+        if baseline
+        else "no committed snapshot (none at HEAD yet), so only the gates apply"
+    )
+    lines = [
+        "`just audit --check`, which CI runs, fails when a gate metric (marked in § Metrics) is off its good value or the score falls below the committed baseline: here "
+        + against
+        + ".",
+        "",
+    ]
+    if not check_failures:
+        return lines + ["**Passes.**"]
+    return lines + ["**Fails:**", "", *(f"- {failure}" for failure in check_failures)]
+
+
 def advisory_lines():
     if advisory_report.get("skipped"):
         return ["_Skipped (`--skip-advisories`)._"]
@@ -1142,7 +1202,7 @@ report = [
     "",
     f"**Date:** {audit_date} · **Commit:** `{commit}` on `{branch}`{tree_state()}",
     "",
-    f"**Score: {total} %**",
+    f"**Score: {total} %** · **CI check: {'fails' if check_failures else 'passes'}**",
     "",
     "Produced by `scripts/audit.py` (`just audit`). Every figure comes from a command; the thresholds and weights are the script's `METRICS` and `DIMENSIONS` tables. "
     f"Size: {len(production)} production files, {production_code_lines} code lines of Rust (comments, blank lines, `#[cfg(test)]` items, `tests/` and `examples/` excluded).",
@@ -1161,14 +1221,18 @@ report = [
     + " + ".join(f"{dimension['weight']} × {dimension['score']}" for dimension in dimensions)
     + ") × 10.",
     "",
+    "## CI check",
+    "",
+    *check_lines(),
+    "",
     "## Metrics",
     "",
-    "A metric scores 10 at its good value or better, 0 at its bad value or worse, linearly between. A dimension scores the mean of its metrics.",
+    "A metric scores 10 at its good value or better, 0 at its bad value or worse, linearly between. A dimension scores the mean of its metrics. A gate metric must sit at its good value for the CI check to pass.",
     "",
-    "| Dimension | Metric | Value | Good | Bad | Score | Previous value |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "| Dimension | Metric | Gate | Value | Good | Bad | Score | Previous value |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
     *(
-        f"| {metric['dimension']} | {metric['title']} | {metric['value']} | {metric['good']} | {metric['bad']} | {metric['score']} | {previous_value(metric)} |"
+        f"| {metric['dimension']} | {metric['title']} | {'yes' if metric.get('gate') else ''} | {metric['value']} | {metric['good']} | {metric['bad']} | {metric['score']} | {previous_value(metric)} |"
         for metric in metrics
     ),
     "",
@@ -1266,3 +1330,8 @@ report += [
 summary = ", ".join(f"{dimension['key']} {dimension['score']}" for dimension in dimensions)
 previous_note = f"; previous {previous['total']} % on {previous['date']}" if previous else ""
 print(f"audit/{audit_date}-audit.md — {total} % ({summary}){previous_note}")
+for failure in check_failures:
+    print(f"audit check: {failure}", file=sys.stderr)
+print(f"audit check: {'fails' if check_failures else 'passes'}", file=sys.stderr)
+if checking and check_failures:
+    sys.exit(1)
