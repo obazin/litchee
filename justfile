@@ -53,7 +53,8 @@ audit *ARGUMENTS:
 #   just release minor     # 0.1.3 -> 0.2.0
 #   just release major     # 0.1.3 -> 1.0.0
 # Pauses to show the notes and confirm before touching the remote (publishing is
-# outward-facing), then commits the bump, tags, pushes, and creates the release.
+# outward-facing), then commits the bump, tags, pushes, runs CI on the release
+# tag and waits for it, and creates the release.
 #
 # Bump the version, regenerate the changelog, tag, push, and publish a release.
 release level: _require-clean
@@ -108,11 +109,45 @@ release level: _require-clean
     git commit -m "chore(release): ${tag}"
     git tag -a "${tag}" -m "litchee ${version}"
 
-    # 5. Push the branch and the tag, then publish from the generated notes.
-    #    If publishing fails after the push, the commit and tag are already on
-    #    the remote — keep the notes and print an idempotent retry so a re-run of
-    #    `just release` (which would bump *again*) is never needed.
+    # 5. Push the branch and the tag.
     git push --follow-tags
+
+    # 6. CI does not run on pushes to main (a PR's checks already cover what it
+    #    lands, see ci.yml), and this push bypasses the PR, so run CI on the
+    #    release tag, which pins exactly the released tree, and wait for it
+    #    before publishing. A gh error here must reach the recovery message, so
+    #    no gh call may trip `set -e`.
+    commit="$(git rev-parse HEAD)"
+    run=""
+    if gh workflow run CI --ref "${tag}"; then
+      lookups=0
+      while [ -z "${run}" ] && [ "${lookups}" -lt 30 ]; do
+        run="$(gh run list --workflow CI --event workflow_dispatch --commit "${commit}" --limit 1 --json databaseId --jq '.[0].databaseId // empty' || true)"
+        lookups=$((lookups + 1))
+        [ -n "${run}" ] || sleep 2
+      done
+    fi
+    if [ -z "${run}" ] || ! gh run watch "${run}" --exit-status; then
+      kept="release-notes-${tag}.md"
+      cp "${notes}" "${kept}"
+      rm -f "${notes}"
+      echo "✗ ${tag} is pushed but not published: CI did not pass on it." >&2
+      if [ -n "${run}" ]; then
+        echo "  Run: https://github.com/{{repo}}/actions/runs/${run}" >&2
+        echo "  A flaky failure: gh run rerun ${run} --failed, then watch it." >&2
+      else
+        echo "  The CI run could not be started or found: gh workflow run CI --ref ${tag}" >&2
+      fi
+      echo "  A real failure: fix it on main and release a new patch; don't publish ${tag}." >&2
+      echo "  Once CI is green on ${tag}, publish with:" >&2
+      echo "    gh release create ${tag} --title \"litchee ${version}\" --notes-file ${kept} --latest --verify-tag" >&2
+      exit 1
+    fi
+
+    # 7. Publish from the generated notes. If publishing fails after the push,
+    #    the commit and tag are already on the remote — keep the notes and
+    #    print an idempotent retry so a re-run of `just release` (which would
+    #    bump *again*) is never needed.
     if ! gh release create "${tag}" \
       --title "litchee ${version}" \
       --notes-file "${notes}" \

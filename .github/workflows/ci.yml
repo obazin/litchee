@@ -3,8 +3,9 @@ name: CI
 # No push trigger on main: branch protection requires a PR to be up to date
 # with main before it merges, so a rebase or squash merge gives main exactly
 # the tree the PR's checks passed on, and a push run would repeat their result.
-# A direct push to main through the admin bypass (`just release` makes one) is
-# checked only by the next scheduled run.
+# A direct push to main through the admin bypass is checked only by the next
+# scheduled run, except `just release`'s, which runs CI on the release tag
+# (workflow_dispatch) and waits for it before publishing.
 #
 # The scheduled runs on main catch what moves without a commit (the floating
 # stable toolchain, the advisory database) and keep main's caches, the only
