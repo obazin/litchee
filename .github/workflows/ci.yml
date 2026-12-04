@@ -73,6 +73,46 @@ jobs:
         # may require a newer toolchain.
         run: cargo check --all-features
 
+  deterministic-audit:
+    # A required status check: the name stays fixed while the thresholds move.
+    name: Deterministic audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The audit matches every spec operation against the integration
+          # tests and checks the vendored spec sits at its recorded commit.
+          submodules: true
+      # The audit's tools (lizard, cargo-llvm-cov with rustc's own LLVM tools,
+      # PyYAML) and the toolchain they measure come from the dev shell, so CI
+      # scores the tree with the same pins as a local `just audit`.
+      - uses: cachix/install-nix-action@v32
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      # Swatinem/rust-cache would key on the runner's own rustc, not the dev
+      # shell's, so the build is cached by hand. The dev shell keeps CARGO_HOME
+      # in the checkout (`.cargo/`, gitignored).
+      - uses: actions/cache@v6
+        with:
+          path: |
+            .cargo/registry
+            .cargo/git
+            target
+          key: deterministic-audit-${{ runner.os }}-${{ hashFiles('flake.lock', 'Cargo.lock') }}
+          restore-keys: deterministic-audit-${{ runner.os }}-
+      # Fails when a gate metric is off its good value or the score falls below
+      # the newest snapshot committed under audit/ (CLAUDE.md, "The
+      # deterministic audit"). Advisories stay with the cargo audit job below.
+      - name: Run the audit and its check
+        run: nix develop --command just audit --check --skip-advisories
+      - name: Publish the report to the job summary
+        if: always()
+        # Only a report this run wrote, newer than the checkout: a committed one
+        # would describe another commit.
+        run: |
+          report=$(find audit -name '*-audit.md' -newer Cargo.toml 2>/dev/null | head -n 1)
+          if [ -n "$report" ]; then cat "$report" >> "$GITHUB_STEP_SUMMARY"; else echo "The audit wrote no report: see the step above." >> "$GITHUB_STEP_SUMMARY"; fi
+
   audit:
     name: Security advisories (cargo audit)
     runs-on: ubuntu-latest
