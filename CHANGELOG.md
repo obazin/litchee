@@ -3,6 +3,35 @@
 All notable changes to **litchee** are documented in this file. It is generated
 from [Conventional Commits](https://www.conventionalcommits.org) by
 [git-cliff](https://git-cliff.org) — edit commit messages, not this file.
+## [v0.2.6](https://github.com/obazin/litchee/releases/tag/v0.2.6) — 2026-12-04
+Changes since [v0.2.5](https://github.com/obazin/litchee/releases/tag/v0.2.5).
+
+
+### Features
+- **release:** Run CI on the release tag before publishing
+- **audit:** Fail CI when the audit does not pass
+- Add `just audit`, a deterministic scored audit
+
+
+### Fixes
+- **database:** Prefix the explorer mode DTO with `Lichess`
+- **deps:** Bump pin-project-lite 0.2.17 -> 0.2.19 (avoid yanked release) (#98)
+
+
+### Refactor
+- **error:** Move ApiErrorKind's display phrases into a label table
+- Spell out abbreviated bindings and parameters
+
+
+### Documentation
+- **triage:** Adapt the Dependabot triage to up-to-date merges
+- **audit:** Record the audit after the naming and prefix fixes
+- **audit:** Record the baseline audit
+
+
+### Dependencies & spec
+- Bump vendored Lichess API spec to v2.0.183
+- **deps:** Bump reference/lichess-api from 5146844 to c12cfff (#97)
 ## [v0.2.5](https://github.com/obazin/litchee/releases/tag/v0.2.5) — 2026-11-28
 Changes since [v0.2.4](https://github.com/obazin/litchee/releases/tag/v0.2.4).
 
