@@ -1,0 +1,80 @@
+{
+    "date": "2026-12-04",
+    "commit": "8f96993",
+    "branch": "feat/just-audit",
+    "clean": true,
+    "total": 85.7,
+    "dimensions": {
+        "correctness": 9.59,
+        "robustness": 10,
+        "isolation": 5.16,
+        "simplicity": 7.75,
+        "readability": 10
+    },
+    "metrics": {
+        "failing_suites": {
+            "value": 0,
+            "score": 10
+        },
+        "clippy_warnings": {
+            "value": 0,
+            "score": 10
+        },
+        "panics_per_10k": {
+            "value": 1.22,
+            "score": 8.78
+        },
+        "rule_violations": {
+            "value": 0,
+            "score": 10
+        },
+        "line_coverage": {
+            "value": 89.41,
+            "score": 10
+        },
+        "untested_operations": {
+            "value": 0,
+            "score": 10
+        },
+        "consistency_gates_failing": {
+            "value": 0,
+            "score": 10
+        },
+        "large_files_percent": {
+            "value": 7.69,
+            "score": 2.31
+        },
+        "near_cap_files_percent": {
+            "value": 2,
+            "score": 8
+        },
+        "duplicated_lines_percent": {
+            "value": 6.16,
+            "score": 5.49
+        },
+        "complex_functions_percent": {
+            "value": 0,
+            "score": 10
+        },
+        "unformatted_files": {
+            "value": 0,
+            "score": 10
+        },
+        "rustdoc_warnings": {
+            "value": 0,
+            "score": 10
+        },
+        "broken_doc_references": {
+            "value": 0,
+            "score": 10
+        },
+        "naming_violations": {
+            "value": 0,
+            "score": 10
+        }
+    },
+    "size": {
+        "productionFiles": 65,
+        "productionCodeLines": 8176
+    }
+}
