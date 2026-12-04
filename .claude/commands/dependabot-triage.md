@@ -15,6 +15,8 @@ allowed-tools:
   - Bash(git pull:*)
   - Bash(git submodule:*)
   - Bash(git fetch:*)
+  - Bash(git switch:*)
+  - Bash(git checkout:*)
   - Bash(git add:*)
   - Bash(git commit:*)
   - Bash(git push:*)
