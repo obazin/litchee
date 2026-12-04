@@ -121,7 +121,7 @@ impl<'a> OauthApi<'a> {
     ) -> Result<Url> {
         let scope = join_scopes(request.scopes);
         let base = self.client.absolute_url(Host::Default, "/oauth");
-        let mut params = vec![
+        let mut parameters = vec![
             ("response_type", "code"),
             ("client_id", request.client_id),
             ("redirect_uri", request.redirect_uri),
@@ -131,10 +131,10 @@ impl<'a> OauthApi<'a> {
             ("state", state),
         ];
         if let Some(hint) = request.username_hint {
-            params.push(("username", hint));
+            parameters.push(("username", hint));
         }
-        Url::parse_with_params(&base, &params)
-            .map_err(|err| LichessError::InvalidRequest(format!("invalid base URL: {err}")))
+        Url::parse_with_params(&base, &parameters)
+            .map_err(|error| LichessError::InvalidRequest(format!("invalid base URL: {error}")))
     }
 
     /// Exchanges an authorization code for an access token.
@@ -154,7 +154,8 @@ impl<'a> OauthApi<'a> {
         let status = response.status();
         let bytes = response.bytes().await?;
         if status.is_success() {
-            serde_json::from_slice(&bytes).map_err(|err| LichessError::decode("LichessToken", err))
+            serde_json::from_slice(&bytes)
+                .map_err(|error| LichessError::decode("LichessToken", error))
         } else {
             Err(token_failure(status, &bytes))
         }

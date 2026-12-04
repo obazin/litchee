@@ -100,7 +100,7 @@ async fn authenticated_account_profile() {
     // an empty string rather than being absent.
     let Some(token) = std::env::var("LICHESS_TOKEN")
         .ok()
-        .filter(|t| !t.is_empty())
+        .filter(|token| !token.is_empty())
     else {
         eprintln!("skipping: LICHESS_TOKEN not set");
         return;

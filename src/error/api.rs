@@ -45,15 +45,15 @@ impl ApiError {
 }
 
 impl fmt::Display for ApiError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
-            f,
+            formatter,
             "Lichess API error {}: {}",
             self.status.as_u16(),
             self.kind
         )?;
         if let Some(message) = &self.message {
-            write!(f, " - {message}")?;
+            write!(formatter, " - {message}")?;
         }
         Ok(())
     }
@@ -114,24 +114,26 @@ impl ApiErrorKind {
 }
 
 impl fmt::Display for ApiErrorKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::BadRequest => f.write_str("bad request"),
-            Self::Unauthorized => f.write_str("unauthorized"),
-            Self::Forbidden => f.write_str("forbidden"),
-            Self::NotFound => f.write_str("not found"),
-            Self::Conflict => f.write_str("conflict"),
-            Self::PayloadTooLarge => f.write_str("payload too large"),
+            Self::BadRequest => formatter.write_str("bad request"),
+            Self::Unauthorized => formatter.write_str("unauthorized"),
+            Self::Forbidden => formatter.write_str("forbidden"),
+            Self::NotFound => formatter.write_str("not found"),
+            Self::Conflict => formatter.write_str("conflict"),
+            Self::PayloadTooLarge => formatter.write_str("payload too large"),
             Self::RateLimited {
-                retry_after_secs: Some(secs),
-            } => write!(f, "rate limited (retry after {secs}s)"),
+                retry_after_secs: Some(seconds),
+            } => write!(formatter, "rate limited (retry after {seconds}s)"),
             Self::RateLimited {
                 retry_after_secs: None,
-            } => f.write_str("rate limited"),
-            Self::Server => f.write_str("server error"),
-            Self::SwissUnauthorizedEdit => f.write_str("not allowed to edit this swiss"),
-            Self::ExplorerIndexingQueueFull => f.write_str("explorer indexing queue is full"),
-            Self::Unexpected(code) => write!(f, "unexpected status {code}"),
+            } => formatter.write_str("rate limited"),
+            Self::Server => formatter.write_str("server error"),
+            Self::SwissUnauthorizedEdit => formatter.write_str("not allowed to edit this swiss"),
+            Self::ExplorerIndexingQueueFull => {
+                formatter.write_str("explorer indexing queue is full")
+            }
+            Self::Unexpected(code) => write!(formatter, "unexpected status {code}"),
         }
     }
 }
@@ -183,9 +185,9 @@ mod tests {
 
     #[test]
     fn display_includes_status_and_message() {
-        let err = ApiError::new(StatusCode::NOT_FOUND, Some("Not found.".into()), None);
+        let error = ApiError::new(StatusCode::NOT_FOUND, Some("Not found.".into()), None);
         assert_eq!(
-            err.to_string(),
+            error.to_string(),
             "Lichess API error 404: not found - Not found."
         );
     }

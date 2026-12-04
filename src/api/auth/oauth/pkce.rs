@@ -64,8 +64,11 @@ impl PkceVerifier {
 }
 
 impl fmt::Debug for PkceVerifier {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_tuple("PkceVerifier").field(&REDACTED).finish()
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_tuple("PkceVerifier")
+            .field(&REDACTED)
+            .finish()
     }
 }
 
@@ -74,13 +77,13 @@ fn is_unreserved(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~')
 }
 
-/// Generates a random string of `len` ASCII alphanumeric characters.
+/// Generates a random string of `length` ASCII alphanumeric characters.
 ///
 /// Shared by verifier generation and the OAuth `state` value.
-pub(crate) fn random_alphanumeric(len: usize) -> String {
+pub(crate) fn random_alphanumeric(length: usize) -> String {
     rand::rng()
         .sample_iter(Alphanumeric)
-        .take(len)
+        .take(length)
         .map(char::from)
         .collect()
 }
@@ -108,15 +111,15 @@ mod tests {
 
     #[test]
     fn rejects_short_verifier() {
-        let err = PkceVerifier::new("too-short").unwrap_err();
-        assert!(matches!(err, PkceError::InvalidVerifierLength(9)));
+        let error = PkceVerifier::new("too-short").unwrap_err();
+        assert!(matches!(error, PkceError::InvalidVerifierLength(9)));
     }
 
     #[test]
     fn rejects_illegal_characters() {
         let value = "a".repeat(50) + " spaces not allowed in here padded out";
-        let err = PkceVerifier::new(value).unwrap_err();
-        assert!(matches!(err, PkceError::InvalidVerifierChars));
+        let error = PkceVerifier::new(value).unwrap_err();
+        assert!(matches!(error, PkceError::InvalidVerifierChars));
     }
 
     #[test]

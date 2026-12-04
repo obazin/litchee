@@ -25,10 +25,10 @@ impl OAuthError {
 }
 
 impl fmt::Display for OAuthError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "OAuth error: {}", self.code)?;
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "OAuth error: {}", self.code)?;
         if let Some(description) = &self.description {
-            write!(f, " - {description}")?;
+            write!(formatter, " - {description}")?;
         }
         Ok(())
     }
@@ -75,16 +75,16 @@ impl OAuthErrorCode {
 }
 
 impl fmt::Display for OAuthErrorCode {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::InvalidRequest => f.write_str("invalid_request"),
-            Self::InvalidGrant => f.write_str("invalid_grant"),
-            Self::InvalidClient => f.write_str("invalid_client"),
-            Self::UnauthorizedClient => f.write_str("unauthorized_client"),
-            Self::UnsupportedGrantType => f.write_str("unsupported_grant_type"),
-            Self::InvalidScope => f.write_str("invalid_scope"),
-            Self::AccessDenied => f.write_str("access_denied"),
-            Self::Other(code) => f.write_str(code),
+            Self::InvalidRequest => formatter.write_str("invalid_request"),
+            Self::InvalidGrant => formatter.write_str("invalid_grant"),
+            Self::InvalidClient => formatter.write_str("invalid_client"),
+            Self::UnauthorizedClient => formatter.write_str("unauthorized_client"),
+            Self::UnsupportedGrantType => formatter.write_str("unsupported_grant_type"),
+            Self::InvalidScope => formatter.write_str("invalid_scope"),
+            Self::AccessDenied => formatter.write_str("access_denied"),
+            Self::Other(code) => formatter.write_str(code),
         }
     }
 }

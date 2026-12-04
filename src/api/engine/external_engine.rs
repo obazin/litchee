@@ -110,7 +110,7 @@ impl<'a> ExternalEngineApi<'a> {
         let bytes = response.bytes().await?;
         serde_json::from_slice(&bytes)
             .map(Some)
-            .map_err(|err| crate::error::LichessError::decode("LichessEngineWork", err))
+            .map_err(|error| crate::error::LichessError::decode("LichessEngineWork", error))
     }
 
     /// Submits engine analysis output for a unit of work. Served from

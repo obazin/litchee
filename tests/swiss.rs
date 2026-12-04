@@ -100,14 +100,14 @@ async fn create_401_stays_generic_unauthorized() {
         .respond_with(ResponseTemplate::new(401).set_body_string(r#"{"error":"x"}"#))
         .mount(&server)
         .await;
-    let err = client(&server)
+    let error = client(&server)
         .swiss()
         .create("coders", 300, 0, 7)
         .send()
         .await
         .unwrap_err();
     assert!(matches!(
-        err,
+        error,
         LichessError::Api(api) if api.kind == ApiErrorKind::Unauthorized
     ));
 }
@@ -199,13 +199,13 @@ async fn edit_401_maps_to_swiss_unauthorized_edit() {
         )
         .mount(&server)
         .await;
-    let err = client(&server)
+    let error = client(&server)
         .swiss()
         .edit("abc", 300, 0, 9)
         .send()
         .await
         .unwrap_err();
-    match err {
+    match error {
         LichessError::Api(api) => {
             assert_eq!(api.kind, ApiErrorKind::SwissUnauthorizedEdit);
             assert_eq!(api.status.as_u16(), 401);
@@ -226,13 +226,13 @@ async fn schedule_next_round_401_maps_to_swiss_unauthorized_edit() {
         .respond_with(ResponseTemplate::new(401).set_body_string(r#"{"error":"nope"}"#))
         .mount(&server)
         .await;
-    let err = client(&server)
+    let error = client(&server)
         .swiss()
         .schedule_next_round("abc", None)
         .await
         .unwrap_err();
     assert!(matches!(
-        err,
+        error,
         LichessError::Api(api) if api.kind == ApiErrorKind::SwissUnauthorizedEdit
     ));
 }

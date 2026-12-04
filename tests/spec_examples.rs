@@ -120,9 +120,9 @@ async fn team_updates_decodes_spec_example() {
     assert_eq!(updates.updates.current_page_results.len(), 2);
     assert_eq!(updates.by_team.len(), 2);
     assert_eq!(updates.by_team[1].unread, 6);
-    let msg = &updates.updates.current_page_results[0].msg;
-    assert_eq!(msg.sender.id, "thibault");
-    assert!(msg.team.is_some(), "update team should decode");
+    let message = &updates.updates.current_page_results[0].msg;
+    assert_eq!(message.sender.id, "thibault");
+    assert!(message.team.is_some(), "update team should decode");
 }
 
 #[tokio::test]

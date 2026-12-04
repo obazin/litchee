@@ -583,9 +583,9 @@ mod tests {
     fn parses_request_with_user() {
         let json = r#"{"request":{"userId":"mary","teamId":"t","date":1,"message":"hi"},
             "user":{"id":"mary","username":"Mary"}}"#;
-        let req: LichessTeamRequestWithUser = serde_json::from_str(json).unwrap();
-        assert_eq!(req.request.user_id, "mary");
-        assert_eq!(req.user.username, "Mary");
+        let request_with_user: LichessTeamRequestWithUser = serde_json::from_str(json).unwrap();
+        assert_eq!(request_with_user.request.user_id, "mary");
+        assert_eq!(request_with_user.user.username, "Mary");
     }
 
     #[test]

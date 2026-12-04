@@ -33,10 +33,14 @@ fn files_outside_the_function_cap_declare_the_boundary() {
     let mut checked = 0;
 
     for tree in EXEMPT_TREES {
-        let dir = root.join(tree);
+        let directory = root.join(tree);
         let mut files = Vec::new();
-        collect_rs_files(&dir, &mut files);
-        assert!(!files.is_empty(), "no .rs files under {}", dir.display());
+        collect_rs_files(&directory, &mut files);
+        assert!(
+            !files.is_empty(),
+            "no .rs files under {}",
+            directory.display()
+        );
         checked += files.len();
         missing.extend(files.into_iter().filter(|file| !declares_boundary(file)));
     }
@@ -51,14 +55,14 @@ fn declares_boundary(file: &Path) -> bool {
     text.lines().any(|line| line.trim() == MARKER)
 }
 
-/// Collects every `.rs` file under `dir`, recursively.
-fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    let entries = fs::read_dir(dir).expect("exempt tree is readable");
+/// Collects every `.rs` file under `directory`, recursively.
+fn collect_rs_files(directory: &Path, out: &mut Vec<PathBuf>) {
+    let entries = fs::read_dir(directory).expect("exempt tree is readable");
     for entry in entries {
-        let path = entry.expect("dir entry").path();
+        let path = entry.expect("directory entry").path();
         if path.is_dir() {
             collect_rs_files(&path, out);
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
             out.push(path);
         }
     }
