@@ -113,8 +113,8 @@ fn open_in_browser(url: &str) {
     #[cfg(all(unix, not(target_os = "macos")))]
     let program = "xdg-open";
 
-    if let Err(err) = std::process::Command::new(program).arg(url).spawn() {
-        eprintln!("(couldn't launch a browser automatically: {err})");
+    if let Err(error) = std::process::Command::new(program).arg(url).spawn() {
+        eprintln!("(couldn't launch a browser automatically: {error})");
     }
 }
 
@@ -168,11 +168,11 @@ async fn wait_for_redirect(expected_state: &str) -> Result<String, Box<dyn Error
 /// sends no data (a pre-connect), so the caller simply ignores it instead of
 /// hanging on `read`.
 async fn read_request_target(stream: &mut TcpStream) -> String {
-    let mut buf = [0u8; 2048];
-    let Ok(Ok(n)) = timeout(Duration::from_secs(5), stream.read(&mut buf)).await else {
+    let mut buffer = [0u8; 2048];
+    let Ok(Ok(length)) = timeout(Duration::from_secs(5), stream.read(&mut buffer)).await else {
         return String::new();
     };
-    let request = String::from_utf8_lossy(&buf[..n]);
+    let request = String::from_utf8_lossy(&buffer[..length]);
     let first_line = request.lines().next().unwrap_or_default();
     // Request line shape: "GET /callback?... HTTP/1.1".
     first_line
@@ -232,10 +232,10 @@ async fn show_recent_games(client: &LichessClient, username: &str) -> Result<(),
         let game = game?;
         let speed = game
             .speed
-            .map_or_else(|| "?".to_owned(), |s| format!("{s:?}"));
+            .map_or_else(|| "?".to_owned(), |speed| format!("{speed:?}"));
         let winner = game
             .winner
-            .map_or_else(|| "draw/ongoing".to_owned(), |c| format!("{c:?}"));
+            .map_or_else(|| "draw/ongoing".to_owned(), |color| format!("{color:?}"));
         println!("  {} [{speed}] winner: {winner}", game.id);
         count += 1;
     }
@@ -261,7 +261,7 @@ async fn show_recent_puzzles(client: &LichessClient) -> Result<(), Box<dyn Error
         let rating = entry
             .puzzle
             .rating
-            .map_or_else(|| "?".to_owned(), |r| r.to_string());
+            .map_or_else(|| "?".to_owned(), |rating| rating.to_string());
         println!("  {} (rating {rating}) — {result}", entry.puzzle.id);
         count += 1;
     }

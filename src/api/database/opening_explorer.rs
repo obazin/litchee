@@ -287,14 +287,17 @@ impl<'a> LichessExplorerRequest<'a> {
     /// Restrict to these game speeds (empty = all).
     #[must_use]
     pub fn speeds(mut self, speeds: &[LichessSpeed]) -> Self {
-        self.query.speeds = join_csv(speeds.iter().map(|s| s.as_str()));
+        self.query.speeds = join_csv(speeds.iter().map(|speed| speed.as_str()));
         self
     }
 
     /// Restrict to these rating bands (empty = all).
     #[must_use]
     pub fn ratings(mut self, ratings: &[RatingGroup]) -> Self {
-        let values: Vec<String> = ratings.iter().map(|r| r.as_u16().to_string()).collect();
+        let values: Vec<String> = ratings
+            .iter()
+            .map(|rating| rating.as_u16().to_string())
+            .collect();
         self.query.ratings = join_csv(values.iter().map(String::as_str));
         self
     }
@@ -394,14 +397,14 @@ impl<'a> PlayerExplorerRequest<'a> {
     /// Restrict to these game speeds (empty = all).
     #[must_use]
     pub fn speeds(mut self, speeds: &[LichessSpeed]) -> Self {
-        self.query.speeds = join_csv(speeds.iter().map(|s| s.as_str()));
+        self.query.speeds = join_csv(speeds.iter().map(|speed| speed.as_str()));
         self
     }
 
     /// Restrict to these game modes (empty = all).
     #[must_use]
     pub fn modes(mut self, modes: &[ExplorerMode]) -> Self {
-        self.query.modes = join_csv(modes.iter().map(|m| m.as_str()));
+        self.query.modes = join_csv(modes.iter().map(|mode| mode.as_str()));
         self
     }
 
@@ -704,64 +707,64 @@ mod tests {
     #[test]
     fn lichess_default_query_is_fen_only() {
         let client = client();
-        let req = client.opening_explorer().lichess("thefen");
-        assert_eq!(req.query.fen, "thefen");
-        assert!(req.query.play.is_none() && req.query.speeds.is_none());
+        let request = client.opening_explorer().lichess("thefen");
+        assert_eq!(request.query.fen, "thefen");
+        assert!(request.query.play.is_none() && request.query.speeds.is_none());
     }
 
     #[test]
     fn lichess_speeds_and_ratings_are_comma_joined() {
         let client = client();
-        let req = client
+        let request = client
             .opening_explorer()
             .lichess("f")
             .speeds(&[LichessSpeed::Blitz, LichessSpeed::Rapid])
             .ratings(&[RatingGroup::R1600, RatingGroup::R1800]);
-        assert_eq!(req.query.speeds.as_deref(), Some("blitz,rapid"));
-        assert_eq!(req.query.ratings.as_deref(), Some("1600,1800"));
+        assert_eq!(request.query.speeds.as_deref(), Some("blitz,rapid"));
+        assert_eq!(request.query.ratings.as_deref(), Some("1600,1800"));
     }
 
     #[test]
     fn empty_filters_are_omitted_but_play_is_kept() {
         let client = client();
-        let req = client
+        let request = client
             .opening_explorer()
             .lichess("f")
             .play("e2e4")
             .speeds(&[])
             .ratings(&[]);
-        assert_eq!(req.query.play, Some("e2e4"));
-        assert!(req.query.speeds.is_none() && req.query.ratings.is_none());
+        assert_eq!(request.query.play, Some("e2e4"));
+        assert!(request.query.speeds.is_none() && request.query.ratings.is_none());
     }
 
     #[test]
     fn masters_query_uses_month_or_year_bounds() {
         let client = client();
-        let req = client
+        let request = client
             .opening_explorer()
             .masters("f")
             .since("1952")
             .until("2020-06")
             .top_games(15);
-        assert_eq!(req.query.since, Some("1952"));
-        assert_eq!(req.query.until, Some("2020-06"));
-        assert_eq!(req.query.top_games, Some(15));
+        assert_eq!(request.query.since, Some("1952"));
+        assert_eq!(request.query.until, Some("2020-06"));
+        assert_eq!(request.query.top_games, Some(15));
     }
 
     #[test]
     fn player_query_joins_speeds_and_modes() {
         let client = client();
-        let req = client
+        let request = client
             .opening_explorer()
             .player("bobby", LichessColor::Black, "f")
             .speeds(&[LichessSpeed::Bullet])
             .modes(&[ExplorerMode::Rated, ExplorerMode::Casual])
             .recent_games(5);
-        assert_eq!(req.query.player, "bobby");
-        assert_eq!(req.query.color, LichessColor::Black);
-        assert_eq!(req.query.speeds.as_deref(), Some("bullet"));
-        assert_eq!(req.query.modes.as_deref(), Some("rated,casual"));
-        assert_eq!(req.query.recent_games, Some(5));
+        assert_eq!(request.query.player, "bobby");
+        assert_eq!(request.query.color, LichessColor::Black);
+        assert_eq!(request.query.speeds.as_deref(), Some("bullet"));
+        assert_eq!(request.query.modes.as_deref(), Some("rated,casual"));
+        assert_eq!(request.query.recent_games, Some(5));
     }
 
     #[test]

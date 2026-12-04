@@ -277,7 +277,7 @@ mod tests {
             "players":[{"color":"white","rating":1500,"seconds":60}],"fen":"startpos"}}"#;
         let event: LichessTvFeedEvent = serde_json::from_str(json).unwrap();
         match event {
-            LichessTvFeedEvent::Featured(f) => assert_eq!(f.id, "g"),
+            LichessTvFeedEvent::Featured(featured) => assert_eq!(featured.id, "g"),
             LichessTvFeedEvent::Fen(_) => panic!("expected featured"),
         }
     }
@@ -287,7 +287,7 @@ mod tests {
         let json = r#"{"t":"fen","d":{"fen":"x","lm":"e2e4","wc":60,"bc":59}}"#;
         let event: LichessTvFeedEvent = serde_json::from_str(json).unwrap();
         match event {
-            LichessTvFeedEvent::Fen(m) => assert_eq!(m.lm, "e2e4"),
+            LichessTvFeedEvent::Fen(update) => assert_eq!(update.lm, "e2e4"),
             LichessTvFeedEvent::Featured(_) => panic!("expected fen"),
         }
     }

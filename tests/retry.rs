@@ -62,15 +62,15 @@ async fn without_a_policy_a_429_is_surfaced() {
         .mount(&server)
         .await;
 
-    let err = client(&server, None).account().profile().await.unwrap_err();
+    let error = client(&server, None).account().profile().await.unwrap_err();
 
     assert!(
         matches!(
-            &err,
+            &error,
             LichessError::Api(api)
                 if matches!(api.kind, ApiErrorKind::RateLimited { retry_after_secs: Some(1) })
         ),
-        "expected a RateLimited error carrying Retry-After, got {err:?}"
+        "expected a RateLimited error carrying Retry-After, got {error:?}"
     );
 }
 
@@ -85,14 +85,14 @@ async fn gives_up_after_exhausting_retries() {
         .await;
 
     let policy = RetryPolicy::new(2).with_base_delay(Duration::from_millis(1));
-    let err = client(&server, Some(policy))
+    let error = client(&server, Some(policy))
         .account()
         .profile()
         .await
         .unwrap_err();
 
     assert!(
-        matches!(&err, LichessError::Api(api) if matches!(api.kind, ApiErrorKind::RateLimited { .. })),
-        "expected the final 429 to surface, got {err:?}"
+        matches!(&error, LichessError::Api(api) if matches!(api.kind, ApiErrorKind::RateLimited { .. })),
+        "expected the final 429 to surface, got {error:?}"
     );
 }

@@ -35,20 +35,20 @@ fn authorization_url_contains_all_pkce_parameters() {
         username_hint: Some("bobby"),
     };
 
-    let auth = client.oauth().authorization_url(&request).unwrap();
+    let authorization = client.oauth().authorization_url(&request).unwrap();
 
-    assert_eq!(auth.url.scheme(), "https");
-    assert_eq!(auth.url.host_str(), Some("lichess.org"));
-    assert_eq!(auth.url.path(), "/oauth");
-    let params: HashMap<_, _> = auth.url.query_pairs().into_owned().collect();
-    assert_eq!(params["response_type"], "code");
-    assert_eq!(params["client_id"], "my-app");
-    assert_eq!(params["redirect_uri"], "https://my.app/callback");
-    assert_eq!(params["code_challenge_method"], "S256");
-    assert_eq!(params["scope"], "board:play challenge:write");
-    assert_eq!(params["state"], auth.state);
-    assert_eq!(params["username"], "bobby");
-    assert_ne!(params["code_challenge"], "");
+    assert_eq!(authorization.url.scheme(), "https");
+    assert_eq!(authorization.url.host_str(), Some("lichess.org"));
+    assert_eq!(authorization.url.path(), "/oauth");
+    let parameters: HashMap<_, _> = authorization.url.query_pairs().into_owned().collect();
+    assert_eq!(parameters["response_type"], "code");
+    assert_eq!(parameters["client_id"], "my-app");
+    assert_eq!(parameters["redirect_uri"], "https://my.app/callback");
+    assert_eq!(parameters["code_challenge_method"], "S256");
+    assert_eq!(parameters["scope"], "board:play challenge:write");
+    assert_eq!(parameters["state"], authorization.state);
+    assert_eq!(parameters["username"], "bobby");
+    assert_ne!(parameters["code_challenge"], "");
 }
 
 #[tokio::test]

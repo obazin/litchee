@@ -18,49 +18,49 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// Numeric path parameters that are safe to interpolate without encoding.
-const NUMERIC_PATH_PARAMS: &[&str] = &["player_id", "days", "seconds", "nb"];
+const NUMERIC_PATH_PARAMETERS: &[&str] = &["player_id", "days", "seconds", "nb"];
 
 #[test]
 fn dynamic_path_segments_are_encoded() {
-    let api_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/api");
+    let api_directory = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/api");
     let mut files = Vec::new();
-    collect_rs_files(&api_dir, &mut files);
+    collect_rs_files(&api_directory, &mut files);
     assert!(
         !files.is_empty(),
         "no source files under {}",
-        api_dir.display()
+        api_directory.display()
     );
 
     let mut violations = Vec::new();
     for file in &files {
         let text = fs::read_to_string(file).expect("source file is readable");
-        scan_file(&text, file, &api_dir, &mut violations);
+        scan_file(&text, file, &api_directory, &mut violations);
     }
     assert!(violations.is_empty(), "{}", report(&violations));
 }
 
-/// Collects every `.rs` file under `dir`, recursively.
-fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
-    for entry in fs::read_dir(dir).expect("api dir is readable") {
-        let path = entry.expect("dir entry").path();
+/// Collects every `.rs` file under `directory`, recursively.
+fn collect_rs_files(directory: &Path, out: &mut Vec<PathBuf>) {
+    for entry in fs::read_dir(directory).expect("api directory is readable") {
+        let path = entry.expect("directory entry").path();
         if path.is_dir() {
             collect_rs_files(&path, out);
-        } else if path.extension().and_then(|e| e.to_str()) == Some("rs") {
+        } else if path.extension().and_then(|extension| extension.to_str()) == Some("rs") {
             out.push(path);
         }
     }
 }
 
 /// Records every non-allowlisted named path interpolation in `text`.
-fn scan_file(text: &str, file: &Path, api_dir: &Path, out: &mut Vec<String>) {
-    let rel = file.strip_prefix(api_dir).unwrap_or(file);
-    for (idx, line) in text.lines().enumerate() {
+fn scan_file(text: &str, file: &Path, api_directory: &Path, out: &mut Vec<String>) {
+    let relative = file.strip_prefix(api_directory).unwrap_or(file);
+    for (index, line) in text.lines().enumerate() {
         if line.trim_start().starts_with("//") {
             continue; // skip comments / doc lines (they hold API-doc path templates)
         }
         for name in named_path_interpolations(line) {
-            if !NUMERIC_PATH_PARAMS.contains(&name.as_str()) {
-                out.push(format!("{}:{}: {{{name}}}", rel.display(), idx + 1));
+            if !NUMERIC_PATH_PARAMETERS.contains(&name.as_str()) {
+                out.push(format!("{}:{}: {{{name}}}", relative.display(), index + 1));
             }
         }
     }
@@ -71,8 +71,8 @@ fn scan_file(text: &str, file: &Path, api_dir: &Path, out: &mut Vec<String>) {
 fn named_path_interpolations(line: &str) -> Vec<String> {
     let mut names = Vec::new();
     let mut rest = line;
-    while let Some(pos) = rest.find("\"/") {
-        rest = &rest[pos + 1..]; // start at the leading '/'
+    while let Some(position) = rest.find("\"/") {
+        rest = &rest[position + 1..]; // start at the leading '/'
         let end = rest.find('"').unwrap_or(rest.len());
         extract_named(&rest[..end], &mut names);
         rest = &rest[end..];
@@ -90,12 +90,14 @@ fn extract_named(literal: &str, names: &mut Vec<String>) {
             continue;
         }
         let Some(close) = rest.find('}') else { break };
-        let ident: String = rest[..close]
+        let identifier: String = rest[..close]
             .chars()
-            .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+            .take_while(|character| character.is_ascii_alphanumeric() || *character == '_')
             .collect();
-        if ident.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_') {
-            names.push(ident);
+        if identifier
+            .starts_with(|character: char| character.is_ascii_alphabetic() || character == '_')
+        {
+            names.push(identifier);
         }
         rest = &rest[close + 1..];
     }
@@ -106,7 +108,7 @@ fn report(violations: &[String]) -> String {
     format!(
         "unencoded dynamic path segment(s) found — wrap the value with \
          `http::segment(...)` and a positional `{{}}` placeholder, or, if it is \
-         a numeric id, add it to NUMERIC_PATH_PARAMS:\n{}",
+         a numeric id, add it to NUMERIC_PATH_PARAMETERS:\n{}",
         violations.join("\n")
     )
 }

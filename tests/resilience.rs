@@ -36,9 +36,9 @@ async fn read_timeout_aborts_a_stalled_response() {
         .build()
         .unwrap();
 
-    let err = client.account().profile().await.unwrap_err();
+    let error = client.account().profile().await.unwrap_err();
 
-    match err {
+    match error {
         // Assert it is specifically a timeout, not just any transport failure.
         LichessError::Transport(source) => {
             assert!(source.is_timeout(), "expected a timeout, got {source:?}");

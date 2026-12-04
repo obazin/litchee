@@ -16,8 +16,8 @@ use crate::model::{GameExportOptions, LichessTitle, LichessVariantKey};
 /// Reclassifies a `401` from a Swiss edit/schedule request as the distinct
 /// [`ApiErrorKind::SwissUnauthorizedEdit`] ownership rejection — the spec's
 /// `SwissUnauthorisedEdit` response — rather than a generic auth failure.
-fn map_unauthorized_edit(err: LichessError) -> LichessError {
-    match err {
+fn map_unauthorized_edit(error: LichessError) -> LichessError {
+    match error {
         LichessError::Api(api) if api.status == StatusCode::UNAUTHORIZED => {
             LichessError::Api(api.with_kind(ApiErrorKind::SwissUnauthorizedEdit))
         }
@@ -592,8 +592,8 @@ mod tests {
 
     #[test]
     fn maps_401_to_swiss_unauthorized_edit() {
-        let err = LichessError::Api(ApiError::new(StatusCode::UNAUTHORIZED, None, None));
-        match map_unauthorized_edit(err) {
+        let error = LichessError::Api(ApiError::new(StatusCode::UNAUTHORIZED, None, None));
+        match map_unauthorized_edit(error) {
             LichessError::Api(api) => assert_eq!(api.kind, ApiErrorKind::SwissUnauthorizedEdit),
             other => panic!("expected Api error, got {other:?}"),
         }
@@ -601,8 +601,8 @@ mod tests {
 
     #[test]
     fn leaves_non_401_errors_unchanged() {
-        let err = LichessError::Api(ApiError::new(StatusCode::NOT_FOUND, None, None));
-        match map_unauthorized_edit(err) {
+        let error = LichessError::Api(ApiError::new(StatusCode::NOT_FOUND, None, None));
+        match map_unauthorized_edit(error) {
             LichessError::Api(api) => assert_eq!(api.kind, ApiErrorKind::NotFound),
             other => panic!("expected Api error, got {other:?}"),
         }

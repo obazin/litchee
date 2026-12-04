@@ -186,16 +186,16 @@ async fn solve_batch_sends_nb_and_decodes_rounds() {
         .mount(&server)
         .await;
 
-    let sols = [LichessPuzzleSolution::new("p1", true)];
-    let resp = client(&server)
+    let solutions = [LichessPuzzleSolution::new("p1", true)];
+    let response = client(&server)
         .puzzles()
-        .solve_batch("mix", &sols, 3)
+        .solve_batch("mix", &solutions, 3)
         .await
         .unwrap();
 
-    assert_eq!(resp.puzzles.len(), 1);
-    assert_eq!(resp.rounds.len(), 1);
-    assert_eq!(resp.rounds[0].rating_diff, Some(7));
+    assert_eq!(response.puzzles.len(), 1);
+    assert_eq!(response.rounds.len(), 1);
+    assert_eq!(response.rounds[0].rating_diff, Some(7));
 }
 
 #[tokio::test]
