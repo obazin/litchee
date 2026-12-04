@@ -111,29 +111,38 @@ impl ApiErrorKind {
             other => Self::Unexpected(other),
         }
     }
+
+    /// The fixed phrase a kind displays as, before the detail some kinds
+    /// carry (see [`Display`](fmt::Display)). One line per variant, so a new
+    /// kind grows this table rather than the formatting logic.
+    fn label(self) -> &'static str {
+        match self {
+            Self::BadRequest => "bad request",
+            Self::Unauthorized => "unauthorized",
+            Self::Forbidden => "forbidden",
+            Self::NotFound => "not found",
+            Self::Conflict => "conflict",
+            Self::PayloadTooLarge => "payload too large",
+            Self::RateLimited { .. } => "rate limited",
+            Self::Server => "server error",
+            Self::SwissUnauthorizedEdit => "not allowed to edit this swiss",
+            Self::ExplorerIndexingQueueFull => "explorer indexing queue is full",
+            Self::Unexpected(_) => "unexpected status",
+        }
+    }
 }
 
 impl fmt::Display for ApiErrorKind {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str(self.label())?;
         match self {
-            Self::BadRequest => formatter.write_str("bad request"),
-            Self::Unauthorized => formatter.write_str("unauthorized"),
-            Self::Forbidden => formatter.write_str("forbidden"),
-            Self::NotFound => formatter.write_str("not found"),
-            Self::Conflict => formatter.write_str("conflict"),
-            Self::PayloadTooLarge => formatter.write_str("payload too large"),
             Self::RateLimited {
                 retry_after_secs: Some(seconds),
-            } => write!(formatter, "rate limited (retry after {seconds}s)"),
-            Self::RateLimited {
-                retry_after_secs: None,
-            } => formatter.write_str("rate limited"),
-            Self::Server => formatter.write_str("server error"),
-            Self::SwissUnauthorizedEdit => formatter.write_str("not allowed to edit this swiss"),
-            Self::ExplorerIndexingQueueFull => {
-                formatter.write_str("explorer indexing queue is full")
-            }
-            Self::Unexpected(code) => write!(formatter, "unexpected status {code}"),
+            } => write!(formatter, " (retry after {seconds}s)"),
+            Self::Unexpected(code) => write!(formatter, " {code}"),
+            // A new kind that carries data needs its own arm above, or it
+            // displays its label alone.
+            _ => Ok(()),
         }
     }
 }
@@ -181,6 +190,46 @@ mod tests {
         assert_eq!(reclassified.kind, ApiErrorKind::SwissUnauthorizedEdit);
         assert_eq!(reclassified.status, StatusCode::UNAUTHORIZED);
         assert_eq!(reclassified.message.as_deref(), Some("nope"));
+    }
+
+    #[test]
+    fn every_kind_displays_its_phrase() {
+        let expected = [
+            (ApiErrorKind::BadRequest, "bad request"),
+            (ApiErrorKind::Unauthorized, "unauthorized"),
+            (ApiErrorKind::Forbidden, "forbidden"),
+            (ApiErrorKind::NotFound, "not found"),
+            (ApiErrorKind::Conflict, "conflict"),
+            (ApiErrorKind::PayloadTooLarge, "payload too large"),
+            (ApiErrorKind::Server, "server error"),
+            (
+                ApiErrorKind::SwissUnauthorizedEdit,
+                "not allowed to edit this swiss",
+            ),
+            (
+                ApiErrorKind::ExplorerIndexingQueueFull,
+                "explorer indexing queue is full",
+            ),
+        ];
+        for (kind, phrase) in expected {
+            assert_eq!(kind.to_string(), phrase);
+        }
+    }
+
+    #[test]
+    fn kinds_with_detail_display_it_after_their_phrase() {
+        let limited = |seconds| ApiErrorKind::RateLimited {
+            retry_after_secs: seconds,
+        };
+        assert_eq!(
+            limited(Some(42)).to_string(),
+            "rate limited (retry after 42s)"
+        );
+        assert_eq!(limited(None).to_string(), "rate limited");
+        assert_eq!(
+            ApiErrorKind::Unexpected(418).to_string(),
+            "unexpected status 418"
+        );
     }
 
     #[test]
