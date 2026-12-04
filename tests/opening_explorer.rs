@@ -7,7 +7,7 @@
 
 use futures_util::StreamExt;
 use litchee::LichessClient;
-use litchee::api::database::opening_explorer::{ExplorerMode, RatingGroup};
+use litchee::api::database::opening_explorer::{LichessExplorerMode, RatingGroup};
 use litchee::error::{ApiErrorKind, LichessError};
 use litchee::model::{LichessColor, LichessSpeed, LichessVariantKey};
 use wiremock::matchers::{method, path, query_param};
@@ -100,7 +100,7 @@ async fn lichess_decodes_game_mode_and_player_title() {
         .unwrap();
 
     let game = &result.top_games[0];
-    assert_eq!(game.mode, Some(ExplorerMode::Casual));
+    assert_eq!(game.mode, Some(LichessExplorerMode::Casual));
     assert_eq!(game.speed, Some(LichessSpeed::Rapid));
     assert_eq!(game.month.as_deref(), Some("2024-03"));
     assert_eq!(game.white.as_ref().unwrap().title.as_deref(), Some("WIM"));
@@ -255,7 +255,7 @@ async fn player_sends_speeds_modes_and_recent_games() {
         .player("bobby", LichessColor::Black, "startpos")
         .variant(LichessVariantKey::Standard)
         .speeds(&[LichessSpeed::Bullet, LichessSpeed::Blitz])
-        .modes(&[ExplorerMode::Rated])
+        .modes(&[LichessExplorerMode::Rated])
         .recent_games(8)
         .stream()
         .await

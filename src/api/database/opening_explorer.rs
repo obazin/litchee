@@ -81,23 +81,30 @@ impl RatingGroup {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 #[non_exhaustive]
-pub enum ExplorerMode {
+pub enum LichessExplorerMode {
     /// Casual (unrated) games.
     Casual,
     /// Rated games.
     Rated,
 }
 
-impl ExplorerMode {
+impl LichessExplorerMode {
     /// The wire representation, `"casual"` or `"rated"`.
     #[must_use]
     pub fn as_str(self) -> &'static str {
         match self {
-            ExplorerMode::Casual => "casual",
-            ExplorerMode::Rated => "rated",
+            LichessExplorerMode::Casual => "casual",
+            LichessExplorerMode::Rated => "rated",
         }
     }
 }
+
+/// The former name of [`LichessExplorerMode`], kept so code written against
+/// it still compiles.
+#[deprecated(
+    note = "renamed to `LichessExplorerMode`: every type decoded from the API carries the `Lichess` prefix"
+)]
+pub type ExplorerMode = LichessExplorerMode;
 
 /// Reclassifies a `503` from `GET /player` as the distinct
 /// [`ApiErrorKind::ExplorerIndexingQueueFull`] (the spec's "indexing queue is
@@ -403,7 +410,7 @@ impl<'a> PlayerExplorerRequest<'a> {
 
     /// Restrict to these game modes (empty = all).
     #[must_use]
-    pub fn modes(mut self, modes: &[ExplorerMode]) -> Self {
+    pub fn modes(mut self, modes: &[LichessExplorerMode]) -> Self {
         self.query.modes = join_csv(modes.iter().map(|mode| mode.as_str()));
         self
     }
@@ -552,7 +559,7 @@ pub struct LichessExplorerGame {
     /// Whether the game was rated or casual (Lichess-database games only;
     /// absent for masters games).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mode: Option<ExplorerMode>,
+    pub mode: Option<LichessExplorerMode>,
     /// The time-control speed (Lichess-database games only; absent for
     /// masters games).
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -661,7 +668,7 @@ mod tests {
         assert_eq!(result.moves[0].average_rating, Some(2400));
         let game = &result.top_games[0];
         assert_eq!(game.winner, Some(LichessColor::White));
-        assert_eq!(game.mode, Some(ExplorerMode::Rated));
+        assert_eq!(game.mode, Some(LichessExplorerMode::Rated));
         assert_eq!(game.speed, Some(LichessSpeed::Blitz));
         assert_eq!(game.month.as_deref(), Some("2020-05"));
         assert_eq!(game.white.as_ref().unwrap().title.as_deref(), Some("GM"));
@@ -670,11 +677,11 @@ mod tests {
 
     #[test]
     fn explorer_mode_as_str_matches_its_serde_form() {
-        for mode in [ExplorerMode::Casual, ExplorerMode::Rated] {
+        for mode in [LichessExplorerMode::Casual, LichessExplorerMode::Rated] {
             let serialized = serde_json::to_string(&mode).unwrap();
             assert_eq!(serialized, format!("\"{}\"", mode.as_str()));
             assert_eq!(
-                serde_json::from_str::<ExplorerMode>(&serialized).unwrap(),
+                serde_json::from_str::<LichessExplorerMode>(&serialized).unwrap(),
                 mode
             );
         }
@@ -758,7 +765,7 @@ mod tests {
             .opening_explorer()
             .player("bobby", LichessColor::Black, "f")
             .speeds(&[LichessSpeed::Bullet])
-            .modes(&[ExplorerMode::Rated, ExplorerMode::Casual])
+            .modes(&[LichessExplorerMode::Rated, LichessExplorerMode::Casual])
             .recent_games(5);
         assert_eq!(request.query.player, "bobby");
         assert_eq!(request.query.color, LichessColor::Black);
@@ -777,7 +784,14 @@ mod tests {
 
     #[test]
     fn explorer_mode_wire_values() {
-        assert_eq!(ExplorerMode::Casual.as_str(), "casual");
-        assert_eq!(ExplorerMode::Rated.as_str(), "rated");
+        assert_eq!(LichessExplorerMode::Casual.as_str(), "casual");
+        assert_eq!(LichessExplorerMode::Rated.as_str(), "rated");
+    }
+
+    #[test]
+    #[allow(deprecated)] // the former name must keep working until it is removed
+    fn former_mode_name_still_resolves() {
+        let mode: ExplorerMode = ExplorerMode::Rated;
+        assert_eq!(mode, LichessExplorerMode::Rated);
     }
 }
