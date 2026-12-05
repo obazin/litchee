@@ -29,7 +29,25 @@ async fn send_posts_the_message_text() {
 
     client(&server)
         .messaging()
-        .send("bobby", "hello")
+        .send("bobby", "hello", None)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn send_posts_the_dest_token_when_provided() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/inbox/bobby"))
+        .and(body_string_contains("text=hello"))
+        .and(body_string_contains("destToken=lip_token"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"ok":true}"#))
+        .mount(&server)
+        .await;
+
+    client(&server)
+        .messaging()
+        .send("bobby", "hello", Some("lip_token"))
         .await
         .unwrap();
 }
