@@ -124,6 +124,26 @@ impl<'a> StudiesApi<'a> {
         http::stream(request, self.client.max_line_bytes()).await
     }
 
+    /// Streams metadata for studies the authenticated user contributes to
+    /// but does not own (the "Studies I contribute to" tab). Public,
+    /// unlisted, and private studies are all included.
+    /// `GET /api/study/member`
+    ///
+    /// Requires the `study:read` scope. Pass `Some(true)` for `topics` to
+    /// include each study's list of topics; `None` omits the parameter so the
+    /// server default (off) applies, while `Some(false)` requests them off
+    /// explicitly.
+    pub async fn list_member_metadata(
+        &self,
+        topics: Option<bool>,
+    ) -> Result<BoxStream<'static, Result<LichessStudyMetadata>>> {
+        let request = self
+            .client
+            .request(Method::GET, Host::Default, "/api/study/member")
+            .query(&[("topics", topics)]);
+        http::stream(request, self.client.max_line_bytes()).await
+    }
+
     /// Imports PGN as one or more chapters of a study.
     /// `POST /api/study/{studyId}/import-pgn`
     #[must_use]
