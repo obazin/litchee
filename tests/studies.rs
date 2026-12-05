@@ -162,6 +162,61 @@ async fn list_metadata_requests_and_parses_topics() {
 }
 
 #[tokio::test]
+async fn list_member_metadata_streams_studies() {
+    let server = MockServer::start().await;
+    let body = concat!(
+        r#"{"id":"a","name":"One","createdAt":1,"updatedAt":2}"#,
+        "\n",
+        r#"{"id":"b","name":"Two","createdAt":3,"updatedAt":4}"#,
+        "\n",
+    );
+    Mock::given(method("GET"))
+        .and(path("/api/study/member"))
+        .and(query_param_is_missing("topics"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .mount(&server)
+        .await;
+
+    let stream = client(&server)
+        .studies()
+        .list_member_metadata(None)
+        .await
+        .unwrap();
+    let studies: Vec<_> = stream.collect().await;
+
+    assert_eq!(studies.len(), 2);
+    assert_eq!(studies[1].as_ref().unwrap().name, "Two");
+}
+
+#[tokio::test]
+async fn list_member_metadata_requests_topics() {
+    let server = MockServer::start().await;
+    let body = concat!(
+        r#"{"id":"a","name":"One","createdAt":1,"updatedAt":2,"topics":["Endgame"]}"#,
+        "\n",
+    );
+    Mock::given(method("GET"))
+        .and(path("/api/study/member"))
+        .and(query_param("topics", "true"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .mount(&server)
+        .await;
+
+    let stream = client(&server)
+        .studies()
+        .list_member_metadata(Some(true))
+        .await
+        .unwrap();
+    let studies: Vec<_> = stream.collect().await;
+
+    assert_eq!(studies.len(), 1);
+    assert_eq!(
+        studies[0].as_ref().unwrap().topics.as_deref(),
+        Some(["Endgame".to_owned()].as_slice())
+    );
+}
+
+#[tokio::test]
 async fn import_pgn_posts_name_and_pgn() {
     let server = MockServer::start().await;
     let body = r#"{"chapters":[{"id":"ch1","name":"Game 1"}]}"#;
