@@ -89,6 +89,22 @@ pub enum LichessVariantKey {
     FromPosition,
 }
 
+/// A chess variant described by its key and display names (the spec's `Variant`
+/// object), as found in game-stream events and ongoing-game listings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessVariantInfo {
+    /// The variant key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<LichessVariantKey>,
+    /// The full variant name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+    /// A short variant name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub short: Option<String>,
+}
+
 /// The trivial `{ "ok": true }` acknowledgement some endpoints return.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LichessOk {

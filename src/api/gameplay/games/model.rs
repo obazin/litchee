@@ -4,7 +4,9 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::{LichessColor, LichessLightUser, LichessSpeed, LichessVariantKey};
+use crate::model::{
+    LichessColor, LichessLightUser, LichessSpeed, LichessVariantInfo, LichessVariantKey,
+};
 
 /// The terminal (or current) status of a game.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -376,9 +378,9 @@ pub struct LichessNowPlayingGame {
     /// The speed category.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<LichessSpeed>,
-    /// The variant key.
+    /// The variant (key and display names).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub variant: Option<LichessVariantKey>,
+    pub variant: Option<LichessVariantInfo>,
     /// The arena tournament id, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tournament_id: Option<String>,
@@ -536,6 +538,18 @@ mod tests {
         let status = game.status.unwrap();
         assert_eq!(status.id, 20);
         assert_eq!(status.name, LichessGameStatusName::Started);
+    }
+
+    #[test]
+    fn parses_now_playing_variant_as_object() {
+        let json = r#"{"gameId":"g","fullId":"gf","color":"black","fen":"x",
+            "opponent":{"id":"mary","username":"Mary"},
+            "variant":{"key":"standard","name":"Standard"}}"#;
+        let game: LichessNowPlayingGame = serde_json::from_str(json).unwrap();
+        let variant = game.variant.unwrap();
+        assert_eq!(variant.key, Some(LichessVariantKey::Standard));
+        assert_eq!(variant.name.as_deref(), Some("Standard"));
+        assert_eq!(variant.short, None);
     }
 
     #[test]

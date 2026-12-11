@@ -8,7 +8,7 @@
 use futures_util::StreamExt;
 use litchee::LichessClient;
 use litchee::api::gameplay::games::GameSort;
-use litchee::model::{GameExportOptions, LichessColor};
+use litchee::model::{GameExportOptions, LichessColor, LichessVariantKey};
 use wiremock::matchers::{
     body_string_contains, header, method, path, query_param, query_param_is_missing,
 };
@@ -119,6 +119,7 @@ async fn now_playing_returns_games() {
     let body = r#"{"nbMyTurn":1,"nowPlaying":[
         {"gameId":"g","fullId":"gf","color":"white","fen":"x","rating":1600,
          "status":{"id":20,"name":"started"},
+         "variant":{"key":"chess960","name":"Chess960","short":"960"},
          "opponent":{"id":"o","username":"O","rating":1500}},
         {"gameId":"h","fullId":"hf","color":"black","fen":"y",
          "status":{"id":20,"name":"started"},
@@ -137,6 +138,9 @@ async fn now_playing_returns_games() {
     assert_eq!(human.opponent.id.as_deref(), Some("o"));
     assert_eq!(human.opponent.username, "O");
     assert_eq!(human.status.as_ref().unwrap().id, 20);
+    let variant = human.variant.as_ref().unwrap();
+    assert_eq!(variant.key, Some(LichessVariantKey::Chess960));
+    assert_eq!(variant.short.as_deref(), Some("960"));
     let ai = &playing.now_playing[1];
     assert_eq!(ai.opponent.id, None);
     assert_eq!(ai.opponent.ai, Some(3));

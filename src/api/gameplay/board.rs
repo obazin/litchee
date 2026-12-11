@@ -16,6 +16,8 @@ use crate::config::Host;
 use crate::error::Result;
 use crate::http;
 use crate::model::{LichessColor, LichessSpeed, LichessTitle, LichessVariantKey};
+// Kept reachable at its historical path now that the type lives in the shared model.
+pub use crate::model::LichessVariantInfo;
 
 /// Form body for posting a chat message. Shared with the Bot API.
 #[derive(Debug, Serialize)]
@@ -306,21 +308,6 @@ pub struct LichessGameEventPlayer {
     /// Whether the rating is provisional.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provisional: Option<bool>,
-}
-
-/// Variant details in a game-stream event.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct LichessVariantInfo {
-    /// The variant key.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub key: Option<LichessVariantKey>,
-    /// The full variant name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-    /// A short variant name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub short: Option<String>,
 }
 
 /// Clock configuration in a game-stream event (milliseconds).

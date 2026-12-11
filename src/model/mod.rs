@@ -11,7 +11,7 @@ mod pgn_export;
 mod title;
 mod user;
 
-pub use common::{LichessColor, LichessOk, LichessSpeed, LichessVariantKey};
+pub use common::{LichessColor, LichessOk, LichessSpeed, LichessVariantInfo, LichessVariantKey};
 pub use game_export::GameExportOptions;
 pub use perf::{LichessPerf, LichessPerfs, LichessPuzzleModePerf};
 pub use pgn_export::PgnExportOptions;
