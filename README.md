@@ -2,10 +2,10 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Rust 2024](https://img.shields.io/badge/rust-2024%20edition-orange.svg)](https://www.rust-lang.org)
-[![Lichess API](https://img.shields.io/badge/Lichess%20API-184%2F184%20operations-brightgreen.svg)](https://lichess.org/api)
+[![Lichess API](https://img.shields.io/badge/Lichess%20API-185%2F185%20operations-brightgreen.svg)](https://lichess.org/api)
 
 **`litchee`** is an asynchronous, builder-pattern Rust client for the
-[Lichess API], covering **every documented operation** (184/184 of the official
+[Lichess API], covering **every documented operation** (185/185 of the official
 OpenAPI spec) — from looking up players to playing games, running tournaments,
 streaming live broadcasts, and "Log in with Lichess" via OAuth2 + PKCE.
 
@@ -40,12 +40,12 @@ async fn main() -> litchee::Result<()> {
 
 ## Why litchee?
 
-The Lichess API is large (24 tags, ~184 operations, four hosts, JSON + NDJSON +
+The Lichess API is large (24 tags, ~185 operations, four hosts, JSON + NDJSON +
 PGN). `litchee` wraps all of it behind one cohesive, async-first client so Rust
 applications — bots, analysis tools, "Log in with Lichess" web apps, dataset
 exporters — can talk to Lichess without hand-rolling HTTP, streaming, and OAuth.
 
-- **Complete.** All 184 documented operations are implemented and covered by
+- **Complete.** All 185 documented operations are implemented and covered by
   tests.
 - **Async & streaming-native.** Built on `tokio` + `reqwest`; NDJSON endpoints
   (event streams, board/bot game state, game exports) return a `Stream` you can
@@ -288,9 +288,9 @@ grouped by category. The tables below map each concern's endpoints to its module
 
 `GET /api/puzzle/daily`, `GET /api/puzzle/{id}`, `GET /api/puzzle/next`, `GET /api/puzzle/activity`, `GET /api/puzzle/batch/{angle}`, `POST /api/puzzle/batch/{angle}`, `GET /api/puzzle/dashboard/{days}`, `GET /api/puzzle/replay/{days}/{theme}`, `GET /api/storm/dashboard/{username}`, `GET /api/racer/{id}`, `POST /api/racer`
 
-**`client.studies()`** — `litchee::api::training::studies`  (9 endpoints)
+**`client.studies()`** — `litchee::api::training::studies`  (10 endpoints)
 
-`GET /api/study/{studyId}/{chapterId}.pgn`, `GET /api/study/{studyId}.pgn`, `GET /api/study/by/{username}/export.pgn`, `GET /api/study/by/{username}`, `POST /api/study`, `POST /api/study/{studyId}/import-pgn`, `POST /api/study/{studyId}/{chapterId}/moves`, `POST /api/study/{studyId}/{chapterId}/tags`, `DELETE /api/study/{studyId}/{chapterId}`
+`GET /api/study/{studyId}/{chapterId}.pgn`, `GET /api/study/{studyId}.pgn`, `GET /api/study/by/{username}/export.pgn`, `GET /api/study/by/{username}`, `GET /api/study/member`, `POST /api/study`, `POST /api/study/{studyId}/import-pgn`, `POST /api/study/{studyId}/{chapterId}/moves`, `POST /api/study/{studyId}/{chapterId}/tags`, `DELETE /api/study/{studyId}/{chapterId}`
 
 </details>
 
@@ -438,7 +438,7 @@ truth** for the client and is used during development to:
 - **Drive deterministic tests** — integration-test fixtures are derived from the
   spec's documented examples, so tests need no network or credentials.
 - **Verify coverage** — implemented endpoints are diffed against the spec to
-  guarantee full (184/184) coverage as the API evolves.
+  guarantee full (185/185) coverage as the API evolves.
 
 The submodule is **development-only**: it is excluded from the published crate.
 Clone it with:
