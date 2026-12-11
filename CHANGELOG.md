@@ -3,6 +3,33 @@
 All notable changes to **litchee** are documented in this file. It is generated
 from [Conventional Commits](https://www.conventionalcommits.org) by
 [git-cliff](https://git-cliff.org) — edit commit messages, not this file.
+## [v0.3.0](https://github.com/obazin/litchee/releases/tag/v0.3.0) — 2026-12-11
+Changes since [v0.2.6](https://github.com/obazin/litchee/releases/tag/v0.2.6).
+
+
+### Breaking changes
+- **messaging:** MessagingApi::send gains a fourth parameter dest_token: Option<&str>. Callers of send(username, text) must pass send(username, text, None) to keep the previous behaviour.
+- **games:** `LichessNowPlayingGame.variant` changes from
+`Option<LichessVariantKey>` to `Option<LichessVariantInfo>`; read the key
+through `.key`.
+
+
+### Features
+- **studies:** Add "studies I contribute to" listing endpoint
+
+
+### Fixes
+- **deps:** Bump serde_json to 1.0.157 for RUSTSEC-2026-0649/0650/0659 (#107)
+
+
+### Documentation
+- **readme:** Count the study member listing (185/185 operations)
+
+
+### Dependencies & spec
+- Bump vendored lichess-api spec to v2.0.186
+- Bump vendored lichess-api spec to v2.0.185
+- **deps:** Bump sha2 (#106)
 ## [v0.2.6](https://github.com/obazin/litchee/releases/tag/v0.2.6) — 2026-12-04
 Changes since [v0.2.5](https://github.com/obazin/litchee/releases/tag/v0.2.5).
 
