@@ -3,6 +3,12 @@
 All notable changes to **litchee** are documented in this file. It is generated
 from [Conventional Commits](https://www.conventionalcommits.org) by
 [git-cliff](https://git-cliff.org) — edit commit messages, not this file.
+## [v0.3.1](https://github.com/obazin/litchee/releases/tag/v0.3.1) — 2026-12-13
+Changes since [v0.3.0](https://github.com/obazin/litchee/releases/tag/v0.3.0).
+
+
+### Breaking changes
+- **swiss:** `LichessSwiss::starts_at` and `LichessSwissNextRound::at` change from `Option<i64>` to `Option<String>`, and `LichessSwissNextRound` no longer implements `Copy`.
 ## [v0.3.0](https://github.com/obazin/litchee/releases/tag/v0.3.0) — 2026-12-11
 Changes since [v0.2.6](https://github.com/obazin/litchee/releases/tag/v0.2.6).
 
