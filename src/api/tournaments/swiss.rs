@@ -504,12 +504,13 @@ pub struct LichessSwissClock {
 }
 
 /// When the next round of a swiss starts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct LichessSwissNextRound {
-    /// Absolute start time (Unix milliseconds).
+    /// Absolute start time, as the ISO 8601 / RFC 3339 timestamp Lichess
+    /// sends (e.g. `2026-12-05T23:30:00Z`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub at: Option<i64>,
+    pub at: Option<String>,
     /// Seconds until the next round starts.
     #[serde(rename = "in", default, skip_serializing_if = "Option::is_none")]
     pub in_seconds: Option<i64>,
@@ -525,9 +526,10 @@ pub struct LichessSwiss {
     /// The creator's username.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub created_by: Option<String>,
-    /// Start time (Unix milliseconds).
+    /// Start time, as the ISO 8601 / RFC 3339 timestamp Lichess sends
+    /// (e.g. `2026-12-05T23:30:00Z`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub starts_at: Option<i64>,
+    pub starts_at: Option<String>,
     /// The tournament name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
@@ -611,11 +613,30 @@ mod tests {
     #[test]
     fn parses_swiss_with_next_round() {
         let json = r#"{"id":"abc","name":"Weekly","clock":{"limit":300,"increment":0},
-            "variant":"standard","round":2,"nbRounds":7,"nbPlayers":40,
-            "status":"started","rated":true,"nextRound":{"at":1700000000000,"in":120}}"#;
+            "startsAt":"2026-12-05T23:30:00Z","variant":"standard","round":2,
+            "nbRounds":7,"nbPlayers":40,"status":"started","rated":true,
+            "nextRound":{"at":"2026-12-06T00:10:00Z","in":120}}"#;
         let swiss: LichessSwiss = serde_json::from_str(json).unwrap();
         assert_eq!(swiss.nb_rounds, Some(7));
-        assert_eq!(swiss.next_round.unwrap().in_seconds, Some(120));
+        assert_eq!(swiss.starts_at.as_deref(), Some("2026-12-05T23:30:00Z"));
+        let next_round = swiss.next_round.unwrap();
+        assert_eq!(next_round.at.as_deref(), Some("2026-12-06T00:10:00Z"));
+        assert_eq!(next_round.in_seconds, Some(120));
+    }
+
+    #[test]
+    fn parses_the_spec_example_of_a_team_swiss() {
+        // Verbatim shape of the spec's teams-getTeamSwissTournaments example,
+        // unknown fields (`verdicts`) included.
+        let json = r#"{"id":"usXSLMmf","createdBy":"lichess","startsAt":"2026-12-05T23:30:00Z",
+            "name":"Rapid Increment","clock":{"limit":480,"increment":2},"variant":"standard",
+            "round":0,"nbRounds":7,"nbPlayers":0,"nbOngoing":0,"status":"created",
+            "nextRound":{"at":"2026-12-05T23:30:00Z","in":328225},
+            "verdicts":{"list":[{"condition":"Play your games","verdict":"ok"}],"accepted":true},
+            "rated":true}"#;
+        let swiss: LichessSwiss = serde_json::from_str(json).unwrap();
+        assert_eq!(swiss.starts_at.as_deref(), Some("2026-12-05T23:30:00Z"));
+        assert_eq!(swiss.clock.and_then(|clock| clock.increment), Some(2));
     }
 
     #[test]
