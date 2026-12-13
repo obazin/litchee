@@ -324,7 +324,12 @@ async fn decline_request_posts_to_the_path() {
 #[tokio::test]
 async fn swiss_tournaments_streams() {
     let server = MockServer::start().await;
-    let body = "{\"id\":\"a\"}\n{\"id\":\"b\"}\n";
+    let body = concat!(
+        r#"{"id":"a","startsAt":"2026-12-05T23:30:00Z","nextRound":{"at":"2026-12-05T23:30:00Z","in":60}}"#,
+        "\n",
+        r#"{"id":"b","startsAt":"2026-12-06T02:30:00Z"}"#,
+        "\n",
+    );
     Mock::given(method("GET"))
         .and(path("/api/team/coders/swiss"))
         .and(query_param("status", "started"))
@@ -340,4 +345,6 @@ async fn swiss_tournaments_streams() {
     let swisses: Vec<_> = stream.collect().await;
 
     assert_eq!(swisses.len(), 2);
+    let first = swisses[0].as_ref().unwrap();
+    assert_eq!(first.starts_at.as_deref(), Some("2026-12-05T23:30:00Z"));
 }

@@ -26,7 +26,8 @@ fn client(server: &MockServer) -> LichessClient {
 #[tokio::test]
 async fn get_returns_a_swiss() {
     let server = MockServer::start().await;
-    let body = r#"{"id":"abc","name":"Weekly","nbRounds":7,"round":2,"status":"started"}"#;
+    let body = r#"{"id":"abc","name":"Weekly","nbRounds":7,"round":2,"status":"started",
+        "startsAt":"2026-12-05T23:30:00Z","nextRound":{"at":"2026-12-06T00:10:00Z","in":120}}"#;
     Mock::given(method("GET"))
         .and(path("/api/swiss/abc"))
         .respond_with(ResponseTemplate::new(200).set_body_string(body))
@@ -36,6 +37,14 @@ async fn get_returns_a_swiss() {
     let swiss = client(&server).swiss().get("abc").await.unwrap();
 
     assert_eq!(swiss.nb_rounds, Some(7));
+    assert_eq!(swiss.starts_at.as_deref(), Some("2026-12-05T23:30:00Z"));
+    assert_eq!(
+        swiss
+            .next_round
+            .and_then(|next_round| next_round.at)
+            .as_deref(),
+        Some("2026-12-06T00:10:00Z")
+    );
 }
 
 #[tokio::test]
