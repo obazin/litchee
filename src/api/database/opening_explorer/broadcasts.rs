@@ -355,10 +355,10 @@ mod tests {
     fn parses_broadcasts_result() {
         let result: LichessBroadcastsExplorerResult = serde_json::from_str(RESULT).unwrap();
         assert_eq!(result.white, 5);
-        let mv = &result.moves[0];
-        assert_eq!(mv.average_opponent_rating, Some(2700));
-        assert_eq!(mv.performance, Some(2850));
-        let game = mv.game.as_ref().unwrap();
+        let candidate = &result.moves[0];
+        assert_eq!(candidate.average_opponent_rating, Some(2700));
+        assert_eq!(candidate.performance, Some(2850));
+        let game = candidate.game.as_ref().unwrap();
         assert_eq!(game.broadcast_name, "WCC 2021");
         assert_eq!(game.white.fide_id, Some(1_503_014));
         assert_eq!(game.black.rating, None);

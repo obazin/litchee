@@ -2,10 +2,10 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Rust 2024](https://img.shields.io/badge/rust-2024%20edition-orange.svg)](https://www.rust-lang.org)
-[![Lichess API](https://img.shields.io/badge/Lichess%20API-185%2F185%20operations-brightgreen.svg)](https://lichess.org/api)
+[![Lichess API](https://img.shields.io/badge/Lichess%20API-186%2F186%20operations-brightgreen.svg)](https://lichess.org/api)
 
 **`litchee`** is an asynchronous, builder-pattern Rust client for the
-[Lichess API], covering **every documented operation** (185/185 of the official
+[Lichess API], covering **every documented operation** (186/186 of the official
 OpenAPI spec) — from looking up players to playing games, running tournaments,
 streaming live broadcasts, and "Log in with Lichess" via OAuth2 + PKCE.
 
@@ -40,12 +40,12 @@ async fn main() -> litchee::Result<()> {
 
 ## Why litchee?
 
-The Lichess API is large (24 tags, ~185 operations, four hosts, JSON + NDJSON +
+The Lichess API is large (24 tags, ~186 operations, four hosts, JSON + NDJSON +
 PGN). `litchee` wraps all of it behind one cohesive, async-first client so Rust
 applications — bots, analysis tools, "Log in with Lichess" web apps, dataset
 exporters — can talk to Lichess without hand-rolling HTTP, streaming, and OAuth.
 
-- **Complete.** All 185 documented operations are implemented and covered by
+- **Complete.** All 186 documented operations are implemented and covered by
   tests.
 - **Async & streaming-native.** Built on `tokio` + `reqwest`; NDJSON endpoints
   (event streams, board/bot game state, game exports) return a `Stream` you can
@@ -310,9 +310,9 @@ grouped by category. The tables below map each concern's endpoints to its module
 <details>
 <summary><b>Database</b> (separate hosts: explorer / tablebase)</summary>
 
-**`client.opening_explorer()`** — `litchee::api::database::opening_explorer`  (4 endpoints, `explorer.lichess.org`)
+**`client.opening_explorer()`** — `litchee::api::database::opening_explorer`  (5 endpoints, `explorer.lichess.org`)
 
-`GET /masters`, `GET /lichess`, `GET /player`, `GET /masters/pgn/{gameId}`
+`GET /masters`, `GET /lichess`, `GET /player`, `GET /broadcasts`, `GET /masters/pgn/{gameId}`
 
 **`client.tablebase()`** — `litchee::api::database::tablebase`  (3 endpoints, `tablebase.lichess.org`)
 
@@ -438,7 +438,7 @@ truth** for the client and is used during development to:
 - **Drive deterministic tests** — integration-test fixtures are derived from the
   spec's documented examples, so tests need no network or credentials.
 - **Verify coverage** — implemented endpoints are diffed against the spec to
-  guarantee full (185/185) coverage as the API evolves.
+  guarantee full (186/186) coverage as the API evolves.
 
 The submodule is **development-only**: it is excluded from the published crate.
 Clone it with:

@@ -448,7 +448,74 @@ async fn broadcasts_illegal_move_surfaces_the_plain_text_reason() {
         .unwrap_err();
 
     match error {
-        LichessError::Api(api) => assert_eq!(api.kind, ApiErrorKind::BadRequest),
+        LichessError::Api(api) => {
+            assert_eq!(api.kind, ApiErrorKind::BadRequest);
+            assert_eq!(
+                api.message.as_deref(),
+                Some("bad request: illegal move e2e5: illegal uci move")
+            );
+        }
         other => panic!("expected an API error, got {other:?}"),
     }
+}
+
+/// Decodes Lichess's own documented `/broadcasts` example (vendored from the
+/// spec's `examples/openingExplorer-broadcasts.json.yaml`), so the DTOs are
+/// checked against an authored payload: a named opening, a `null` move game,
+/// players without a title, games without a speed, and a `null` rating.
+#[tokio::test]
+async fn broadcasts_decodes_spec_example() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/broadcasts"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/opening_explorer_broadcasts.json")),
+        )
+        .mount(&server)
+        .await;
+
+    let result = client(&server)
+        .opening_explorer()
+        .broadcasts("startpos")
+        .send()
+        .await
+        .unwrap();
+
+    let opening = result
+        .opening
+        .as_ref()
+        .expect("the example names its opening");
+    assert_eq!(
+        (opening.eco.as_str(), opening.name.as_str()),
+        ("A45", "Indian Defense")
+    );
+    assert_eq!((result.white, result.draws, result.black), (1, 2, 3));
+    assert_eq!(result.moves.len(), 2);
+    assert_eq!(result.moves[0].average_rating, Some(2098));
+    assert!(result.moves[0].game.is_none());
+    let move_game = result.moves[1]
+        .game
+        .as_ref()
+        .expect("second move has a game");
+    assert_eq!(move_game.uci, None);
+    assert_eq!(move_game.white.fide_id, Some(1_133_837));
+    assert_eq!(move_game.round.as_deref(), Some("9.16"));
+    assert_eq!(result.top_games.len(), 4);
+    let top = &result.top_games[0];
+    assert_eq!(top.uci.as_deref(), Some("g5h4"));
+    assert_eq!(top.speed, Some(LichessSpeed::Classical));
+    assert_eq!(top.white.title.as_deref(), Some("GM"));
+    assert_eq!(top.month.as_deref(), Some("2026-09"));
+    assert_eq!(
+        top.event.as_deref(),
+        Some("1st Berjaya Global Chess Open 2026 - Masters")
+    );
+    assert_eq!(result.top_games[2].speed, None);
+    let recent = &result.recent_games[0];
+    assert_eq!(recent.winner, Some(LichessColor::Black));
+    assert_eq!(recent.white.rating, None);
+    assert_eq!(recent.white.fide_id, Some(144_468_822));
+    assert!(recent.broadcast_name.starts_with("Juegos Universitarios"));
+    assert_eq!(result.history, None);
 }
