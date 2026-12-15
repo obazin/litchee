@@ -1,0 +1,48 @@
+{
+  "tour": {
+    "id": "z0ySxJ2n",
+    "name": "Knight Invitational",
+    "slug": "knight-invitational",
+    "info": {},
+    "createdAt": 1796185167148,
+    "url": "https://lichess.org/broadcast/knight-invitational/z0ySxJ2n",
+    "tier": 5,
+    "dates": [1796185167242]
+  },
+  "rounds": [
+    {
+      "id": "ymK2ujEG",
+      "name": "Round 1",
+      "slug": "round-1",
+      "finishedAt": 1796188767157,
+      "finished": true,
+      "startsAt": 1796188767157,
+      "url": "https://lichess.org/broadcast/knight-invitational/round-1/ymK2ujEG"
+    },
+    {
+      "id": "o3hLsFIn",
+      "name": "Round 2",
+      "slug": "round-2",
+      "ongoing": true,
+      "startsAt": 1796192367157,
+      "url": "https://lichess.org/broadcast/knight-invitational/round-2/o3hLsFIn"
+    }
+  ],
+  "group": {
+    "id": "32sSzO6S",
+    "slug": "knight-invitational-2026",
+    "name": "Knight Invitational 2026",
+    "tours": [
+      { "id": "z0ySxJ2n", "name": "Open", "active": true, "live": true },
+      { "id": "Wm7sKe2Q", "name": "Women", "active": false, "live": false }
+    ]
+  },
+  "defaultRoundId": "ymK2ujEG",
+  "photos": {
+    "1503014": {
+      "small": "https://image.lichess1.org/display?h=100&w=100&path=1503014.webp",
+      "medium": "https://image.lichess1.org/display?h=500&w=500&path=1503014.webp",
+      "credit": "FIDE"
+    }
+  }
+}

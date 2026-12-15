@@ -67,6 +67,47 @@ async fn get_tournament_returns_rounds() {
         .unwrap();
 
     assert_eq!(broadcast.rounds[0].id, "r1");
+    assert!(broadcast.group.is_none());
+}
+
+/// `GET /api/broadcast/{id}` returns the whole group as an object (spec schema
+/// `BroadcastWithRoundsAndFullGroup`), plus player photos. The fixture is the
+/// spec's documented example with a group and a photo in the shape the live API
+/// sends; decoding it used to fail with "expected a string".
+#[tokio::test]
+async fn get_tournament_decodes_full_group() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/broadcast/z0ySxJ2n"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/broadcast_tournament.json")),
+        )
+        .mount(&server)
+        .await;
+
+    let broadcast = client(&server)
+        .broadcasts()
+        .get_tournament("z0ySxJ2n")
+        .await
+        .unwrap();
+
+    let group = broadcast.group.as_ref().expect("the fixture has a group");
+    assert_eq!(group.name, "Knight Invitational 2026");
+    let tours: Vec<(&str, bool, bool)> = group
+        .tours
+        .iter()
+        .map(|tour| (tour.id.as_str(), tour.active, tour.live))
+        .collect();
+    assert_eq!(
+        tours,
+        [("z0ySxJ2n", true, true), ("Wm7sKe2Q", false, false)]
+    );
+    assert_eq!(broadcast.rounds.len(), 2);
+    assert_eq!(broadcast.rounds[0].finished_at, Some(1_796_188_767_157));
+    assert_eq!(broadcast.rounds[1].ongoing, Some(true));
+    assert_eq!(broadcast.default_round_id.as_deref(), Some("ymK2ujEG"));
+    assert_eq!(broadcast.photos["1503014"].credit.as_deref(), Some("FIDE"));
 }
 
 #[tokio::test]

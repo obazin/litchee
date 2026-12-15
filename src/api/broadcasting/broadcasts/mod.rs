@@ -16,9 +16,10 @@ mod round;
 mod tour;
 
 pub use model::{
-    LichessBroadcast, LichessBroadcastMyRound, LichessBroadcastPlayerEntry,
-    LichessBroadcastPushResult, LichessBroadcastRoundInfo, LichessBroadcastRoundView,
-    LichessBroadcastSearchPage, LichessBroadcastTop, LichessBroadcastTour,
+    LichessBroadcast, LichessBroadcastGroup, LichessBroadcastGroupTour, LichessBroadcastMyRound,
+    LichessBroadcastPhoto, LichessBroadcastPlayerEntry, LichessBroadcastPushResult,
+    LichessBroadcastRoundInfo, LichessBroadcastRoundView, LichessBroadcastSearchPage,
+    LichessBroadcastTop, LichessBroadcastTour, LichessBroadcastWithFullGroup,
 };
 pub use round::{BroadcastCustomPoints, BroadcastCustomScoring, RoundRequest};
 pub use tour::{BroadcastGrouping, BroadcastTourInfo, TourRequest};
@@ -117,15 +118,18 @@ impl<'a> BroadcastsApi<'a> {
         http::stream(request, self.client.max_line_bytes()).await
     }
 
-    /// Gets a broadcast tournament with its rounds.
+    /// Gets a broadcast tournament with its rounds and its whole group.
     /// `GET /api/broadcast/{broadcastTournamentId}`
     ///
     /// Requires an OAuth token with (at least) the
     /// [`study:read`](crate::api::auth::oauth::Scope::StudyRead) scope.
-    pub async fn get_tournament(&self, tournament_id: &str) -> Result<LichessBroadcast> {
+    pub async fn get_tournament(
+        &self,
+        tournament_id: &str,
+    ) -> Result<LichessBroadcastWithFullGroup> {
         let path = format!("/api/broadcast/{}", http::segment(tournament_id));
         let request = self.client.request(Method::GET, Host::Default, &path);
-        http::json(request, "LichessBroadcast").await
+        http::json(request, "LichessBroadcastWithFullGroup").await
     }
 
     /// Gets a round with its games.

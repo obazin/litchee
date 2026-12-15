@@ -91,6 +91,74 @@ pub struct LichessBroadcast {
     pub default_round_id: Option<String>,
 }
 
+/// A broadcast tournament with its rounds and its whole group.
+/// `GET /api/broadcast/{broadcastTournamentId}`
+///
+/// Unlike [`LichessBroadcast`], whose `group` is only the group's name, this
+/// endpoint returns the group itself: its id, name, and sibling tournaments
+/// (spec schema `BroadcastWithRoundsAndFullGroup`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct LichessBroadcastWithFullGroup {
+    /// The tournament.
+    pub tour: LichessBroadcastTour,
+    /// The group this tournament belongs to, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<LichessBroadcastGroup>,
+    /// The rounds.
+    pub rounds: Vec<LichessBroadcastRoundInfo>,
+    /// The id of the round shown by default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_round_id: Option<String>,
+    /// Photos of players, keyed by FIDE id, when available.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub photos: HashMap<String, LichessBroadcastPhoto>,
+}
+
+/// A group of broadcast tournaments (e.g. the open and women sections of one
+/// event). Spec schema `BroadcastGroup`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessBroadcastGroup {
+    /// The group id.
+    pub id: String,
+    /// The URL slug.
+    pub slug: String,
+    /// The group name.
+    pub name: String,
+    /// The tournaments of the group.
+    pub tours: Vec<LichessBroadcastGroupTour>,
+}
+
+/// A tournament listed in a [`LichessBroadcastGroup`]. Spec schema
+/// `BroadcastGroupTour`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessBroadcastGroupTour {
+    /// The tournament id.
+    pub id: String,
+    /// The tournament name within the group.
+    pub name: String,
+    /// Whether the tournament is the one currently featured in the group.
+    pub active: bool,
+    /// Whether the tournament is live.
+    pub live: bool,
+}
+
+/// A player photo. Spec schema `BroadcastPhotos` (one entry).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessBroadcastPhoto {
+    /// URL of a small (100x100) thumbnail.
+    pub small: String,
+    /// URL of a medium (500x500) version.
+    pub medium: String,
+    /// The credit to show next to the photo, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credit: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -118,6 +186,28 @@ mod tests {
         let broadcast: LichessBroadcast = serde_json::from_str(json).unwrap();
         assert_eq!(broadcast.rounds[0].rated, None);
         assert_eq!(broadcast.rounds[0].finished, None);
+    }
+
+    #[test]
+    fn parses_tournament_with_full_group_and_photos() {
+        // `GET /api/broadcast/{id}` sends the whole group as an object, not
+        // the group's name as `LichessBroadcast` expects.
+        let json = r#"{"tour":{"id":"abc","name":"Women"},"rounds":[],
+            "group":{"id":"g1","slug":"olympiad","name":"Olympiad",
+                     "tours":[{"id":"abc","name":"Women","active":true,"live":false}]},
+            "photos":{"623725":{"small":"s.webp","medium":"m.webp","credit":"FIDE"}}}"#;
+        let broadcast: LichessBroadcastWithFullGroup = serde_json::from_str(json).unwrap();
+        let group = broadcast.group.expect("the group is decoded");
+        assert_eq!((group.id.as_str(), group.name.as_str()), ("g1", "Olympiad"));
+        assert!(group.tours[0].active && !group.tours[0].live);
+        assert_eq!(broadcast.photos["623725"].credit.as_deref(), Some("FIDE"));
+    }
+
+    #[test]
+    fn parses_tournament_without_group() {
+        let json = r#"{"tour":{"id":"abc","name":"Solo"},"rounds":[],"photos":{}}"#;
+        let broadcast: LichessBroadcastWithFullGroup = serde_json::from_str(json).unwrap();
+        assert!(broadcast.group.is_none() && broadcast.photos.is_empty());
     }
 }
 
