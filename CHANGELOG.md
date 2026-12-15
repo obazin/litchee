@@ -3,6 +3,16 @@
 All notable changes to **litchee** are documented in this file. It is generated
 from [Conventional Commits](https://www.conventionalcommits.org) by
 [git-cliff](https://git-cliff.org) — edit commit messages, not this file.
+## [v0.3.2](https://github.com/obazin/litchee/releases/tag/v0.3.2) — 2026-12-15
+Changes since [v0.3.1](https://github.com/obazin/litchee/releases/tag/v0.3.1).
+
+
+### Features
+- **opening-explorer:** Add broadcasts database and new game fields
+
+
+### Dependencies & spec
+- Bump vendored Lichess API spec to v2.0.187
 ## [v0.3.1](https://github.com/obazin/litchee/releases/tag/v0.3.1) — 2026-12-13
 Changes since [v0.3.0](https://github.com/obazin/litchee/releases/tag/v0.3.0).
 
