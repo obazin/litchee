@@ -328,3 +328,127 @@ async fn player_full_indexing_queue_maps_to_a_specific_kind() {
         other => panic!("expected an API error, got {other:?}"),
     }
 }
+
+#[tokio::test]
+async fn masters_decodes_game_url_and_pgn_tags() {
+    let server = MockServer::start().await;
+    let body = r#"{"white":1,"draws":0,"black":0,"moves":[],
+        "topGames":[{"id":"g","url":"/import/master/g/white","winner":null,
+                     "white":{"name":"Fischer","rating":2785},
+                     "black":{"name":"Spassky","rating":2660},"year":1972,
+                     "month":"1972-07","event":"World Championship",
+                     "site":"Reykjavik","round":"6"}]}"#;
+    Mock::given(method("GET"))
+        .and(path("/masters"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .mount(&server)
+        .await;
+
+    let result = client(&server)
+        .opening_explorer()
+        .masters("startpos")
+        .send()
+        .await
+        .unwrap();
+
+    let game = &result.top_games[0];
+    assert_eq!(game.url.as_deref(), Some("/import/master/g/white"));
+    assert_eq!(game.event.as_deref(), Some("World Championship"));
+    assert_eq!(game.site.as_deref(), Some("Reykjavik"));
+    assert_eq!(game.round.as_deref(), Some("6"));
+}
+
+const BROADCASTS_RESULT: &str = r#"{"opening":null,"white":5,"draws":3,"black":2,
+    "moves":[{"uci":"e2e4","san":"e4","white":5,"draws":3,"black":2,
+              "averageOpponentRating":2700,"performance":2850,"game":null,
+              "opening":null}],
+    "topGames":[{"uci":"e2e4","url":"/x","winner":"white","speed":"classical",
+                 "white":{"name":"Carlsen","title":"GM","fideId":1503014,"rating":2839},
+                 "black":{"name":"Nepo","rating":null},"year":2021,"month":"2021-11",
+                 "event":"WCC","site":"Dubai","round":"6","broadcastName":"WCC 2021"}],
+    "recentGames":[]}"#;
+
+#[tokio::test]
+async fn broadcasts_uses_the_explorer_host_and_decodes_fide_players() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/broadcasts"))
+        .and(query_param("fen", "startpos"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(BROADCASTS_RESULT))
+        .mount(&server)
+        .await;
+
+    let result = client(&server)
+        .opening_explorer()
+        .broadcasts("startpos")
+        .send()
+        .await
+        .unwrap();
+
+    assert_eq!(result.white, 5);
+    assert_eq!(result.moves[0].average_opponent_rating, Some(2700));
+    assert_eq!(result.moves[0].performance, Some(2850));
+    let game = &result.top_games[0];
+    assert_eq!(game.url, "/x");
+    assert_eq!(game.winner, Some(LichessColor::White));
+    assert_eq!(game.speed, Some(LichessSpeed::Classical));
+    assert_eq!(game.white.fide_id, Some(1_503_014));
+    assert_eq!(game.black.rating, None);
+    assert_eq!(game.broadcast_name, "WCC 2021");
+}
+
+#[tokio::test]
+async fn broadcasts_sends_player_color_and_filters() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/broadcasts"))
+        .and(query_param("player", "1503014"))
+        .and(query_param("color", "white"))
+        .and(query_param("speeds", "classical"))
+        .and(query_param("ratings", "2500"))
+        .and(query_param("history", "true"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(BROADCASTS_RESULT))
+        .mount(&server)
+        .await;
+
+    let result = client(&server)
+        .opening_explorer()
+        .broadcasts("startpos")
+        .player(1_503_014)
+        .color(LichessColor::White)
+        .speeds(&[LichessSpeed::Classical])
+        .ratings(&[RatingGroup::R2500])
+        .history(true)
+        .send()
+        .await
+        .unwrap();
+
+    assert_eq!(result.black, 2);
+}
+
+#[tokio::test]
+async fn broadcasts_illegal_move_surfaces_the_plain_text_reason() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/broadcasts"))
+        .respond_with(
+            ResponseTemplate::new(400)
+                .insert_header("content-type", "text/plain; charset=utf-8")
+                .set_body_string("bad request: illegal move e2e5: illegal uci move"),
+        )
+        .mount(&server)
+        .await;
+
+    let error = client(&server)
+        .opening_explorer()
+        .broadcasts("startpos")
+        .play("e2e5")
+        .send()
+        .await
+        .unwrap_err();
+
+    match error {
+        LichessError::Api(api) => assert_eq!(api.kind, ApiErrorKind::BadRequest),
+        other => panic!("expected an API error, got {other:?}"),
+    }
+}
