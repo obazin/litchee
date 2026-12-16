@@ -3,6 +3,12 @@
 All notable changes to **litchee** are documented in this file. It is generated
 from [Conventional Commits](https://www.conventionalcommits.org) by
 [git-cliff](https://git-cliff.org) — edit commit messages, not this file.
+## [v0.3.3](https://github.com/obazin/litchee/releases/tag/v0.3.3) — 2026-12-16
+Changes since [v0.3.2](https://github.com/obazin/litchee/releases/tag/v0.3.2).
+
+
+### Breaking changes
+- **broadcasts:** `BroadcastsApi::get_tournament` now returns `LichessBroadcastWithFullGroup` instead of `LichessBroadcast`; its `group` is an `Option<LichessBroadcastGroup>`.
 ## [v0.3.2](https://github.com/obazin/litchee/releases/tag/v0.3.2) — 2026-12-15
 Changes since [v0.3.1](https://github.com/obazin/litchee/releases/tag/v0.3.1).
 
