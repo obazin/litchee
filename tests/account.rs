@@ -7,7 +7,7 @@
 
 use litchee::LichessClient;
 use litchee::error::{ApiErrorKind, LichessError};
-use wiremock::matchers::{header, method, path, query_param};
+use wiremock::matchers::{header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 /// Builds a client pointed at the mock server with a bearer token set.
@@ -76,19 +76,6 @@ async fn kid_mode_reads_the_flag() {
         .await;
 
     assert!(client(&server).account().kid_mode().await.unwrap());
-}
-
-#[tokio::test]
-async fn set_kid_mode_sends_the_value_and_succeeds() {
-    let server = MockServer::start().await;
-    Mock::given(method("POST"))
-        .and(path("/api/account/kid"))
-        .and(query_param("v", "true"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"ok":true}"#))
-        .mount(&server)
-        .await;
-
-    client(&server).account().set_kid_mode(true).await.unwrap();
 }
 
 #[tokio::test]

@@ -45,7 +45,7 @@ PGN). `litchee` wraps all of it behind one cohesive, async-first client so Rust
 applications — bots, analysis tools, "Log in with Lichess" web apps, dataset
 exporters — can talk to Lichess without hand-rolling HTTP, streaming, and OAuth.
 
-- **Complete.** All 186 documented operations are implemented and covered by
+- **Complete.** All 185 documented operations are implemented and covered by
   tests.
 - **Async & streaming-native.** Built on `tokio` + `reqwest`; NDJSON endpoints
   (event streams, board/bot game state, game exports) return a `Stream` you can
@@ -233,9 +233,9 @@ grouped by category. The tables below map each concern's endpoints to its module
 <details>
 <summary><b>Users</b></summary>
 
-**`client.account()`** — `litchee::api::users::account`  (5 endpoints)
+**`client.account()`** — `litchee::api::users::account`  (4 endpoints)
 
-`GET /api/account`, `GET /api/account/email`, `GET /api/account/preferences`, `GET /api/account/kid`, `POST /api/account/kid`
+`GET /api/account`, `GET /api/account/email`, `GET /api/account/preferences`, `GET /api/account/kid`
 
 **`client.users()`** — `litchee::api::users::players`  (13 endpoints)
 
