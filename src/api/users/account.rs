@@ -73,17 +73,6 @@ impl<'a> AccountApi<'a> {
         Ok(status.kid)
     }
 
-    /// Enables or disables kid mode for the authenticated user.
-    ///
-    /// Requires the `preference:write` scope. `POST /api/account/kid`
-    pub async fn set_kid_mode(&self, enabled: bool) -> Result<()> {
-        let request = self
-            .client
-            .request(Method::POST, Host::Default, "/api/account/kid")
-            .query(&[("v", enabled)]);
-        http::ok(request).await
-    }
-
     /// Gets the authenticated user's preferences.
     ///
     /// Requires the `preference:read` scope. `GET /api/account/preferences`
