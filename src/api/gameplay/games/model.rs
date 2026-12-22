@@ -269,6 +269,9 @@ pub struct LichessGame {
     /// The winner's color, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub winner: Option<LichessColor>,
+    /// The color that aborted the game, if it was aborted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aborted_by: Option<LichessColor>,
     /// The opening.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opening: Option<LichessGameOpening>,
@@ -469,6 +472,16 @@ mod tests {
         assert_eq!(game.winner, Some(LichessColor::White));
         assert_eq!(game.players.unwrap().white.rating_diff, Some(8));
         assert_eq!(game.clock.unwrap().total_time, 420);
+        assert_eq!(game.aborted_by, None);
+    }
+
+    #[test]
+    fn parses_aborted_by_color() {
+        let json = r#"{"id":"q7ZvsdUF","status":"aborted","abortedBy":"black"}"#;
+        let game: LichessGame = serde_json::from_str(json).unwrap();
+        assert_eq!(game.status, Some(LichessGameStatusName::Aborted));
+        assert_eq!(game.aborted_by, Some(LichessColor::Black));
+        assert_eq!(game.winner, None);
     }
 
     #[test]
