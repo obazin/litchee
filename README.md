@@ -45,7 +45,7 @@ PGN). `litchee` wraps all of it behind one cohesive, async-first client so Rust
 applications — bots, analysis tools, "Log in with Lichess" web apps, dataset
 exporters — can talk to Lichess without hand-rolling HTTP, streaming, and OAuth.
 
-- **Complete.** All 185 documented operations are implemented and covered by
+- **Complete.** All 186 documented operations are implemented and covered by
   tests.
 - **Async & streaming-native.** Built on `tokio` + `reqwest`; NDJSON endpoints
   (event streams, board/bot game state, game exports) return a `Stream` you can
@@ -237,9 +237,9 @@ grouped by category. The tables below map each concern's endpoints to its module
 
 `GET /api/account`, `GET /api/account/email`, `GET /api/account/preferences`, `GET /api/account/kid`
 
-**`client.users()`** — `litchee::api::users::players`  (13 endpoints)
+**`client.users()`** — `litchee::api::users::players`  (14 endpoints)
 
-`GET /api/user/{username}`, `POST /api/users`, `GET /api/users/status`, `GET /api/crosstable/{u1}/{u2}`, `GET /api/player/autocomplete`, `GET /api/user/{username}/rating-history`, `GET /api/user/{username}/perf/{perf}`, `GET /api/user/{username}/activity`, `GET /api/player`, `GET /api/player/top/{nb}/{perfType}`, `GET /api/streamer/live`, `GET /api/user/{username}/note`, `POST /api/user/{username}/note`
+`GET /api/user/{username}`, `POST /api/users`, `GET /api/users/status`, `GET /api/crosstable/{u1}/{u2}`, `GET /api/player/autocomplete`, `GET /api/user/{username}/rating-history`, `GET /api/user/{username}/perf/{perf}`, `GET /api/user/{username}/activity`, `GET /api/player`, `GET /api/player/top/{nb}/{perfType}`, `GET /api/streamer/live`, `GET /api/streamer/channels`, `GET /api/user/{username}/note`, `POST /api/user/{username}/note`
 
 **`client.fide()`** — `litchee::api::users::fide`  (3 endpoints)
 
