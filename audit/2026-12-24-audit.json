@@ -1,0 +1,80 @@
+{
+    "date": "2026-12-24",
+    "commit": "ef6f29a",
+    "branch": "chore/lichess-api-sync-2026-12-22",
+    "clean": true,
+    "total": 91.8,
+    "dimensions": {
+        "correctness": 9.61,
+        "robustness": 10,
+        "isolation": 7.38,
+        "simplicity": 8.84,
+        "readability": 10
+    },
+    "metrics": {
+        "failing_suites": {
+            "value": 0,
+            "score": 10
+        },
+        "clippy_warnings": {
+            "value": 0,
+            "score": 10
+        },
+        "panics_per_10k": {
+            "value": 1.18,
+            "score": 8.82
+        },
+        "rule_violations": {
+            "value": 0,
+            "score": 10
+        },
+        "line_coverage": {
+            "value": 90.03,
+            "score": 10
+        },
+        "untested_operations": {
+            "value": 0,
+            "score": 10
+        },
+        "consistency_gates_failing": {
+            "value": 0,
+            "score": 10
+        },
+        "large_files_percent": {
+            "value": 4.29,
+            "score": 5.71
+        },
+        "near_cap_files_percent": {
+            "value": 0.95,
+            "score": 9.05
+        },
+        "duplicated_lines_percent": {
+            "value": 4.63,
+            "score": 7.67
+        },
+        "complex_functions_percent": {
+            "value": 0,
+            "score": 10
+        },
+        "unformatted_files": {
+            "value": 0,
+            "score": 10
+        },
+        "rustdoc_warnings": {
+            "value": 0,
+            "score": 10
+        },
+        "broken_doc_references": {
+            "value": 0,
+            "score": 10
+        },
+        "naming_violations": {
+            "value": 0,
+            "score": 10
+        }
+    },
+    "size": {
+        "productionFiles": 70,
+        "productionCodeLines": 8504
+    }
+}
