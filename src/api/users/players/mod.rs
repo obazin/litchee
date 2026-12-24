@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 
+use futures_util::stream::BoxStream;
 use reqwest::Method;
 use reqwest::header::ACCEPT;
 use serde::{Deserialize, Serialize};
@@ -16,6 +17,7 @@ use crate::model::{LichessLightUser, LichessTitle, LichessUser, LichessUserExten
 
 mod activity;
 mod perf_stat;
+mod streamers;
 
 pub use activity::{
     LichessActivity, LichessActivityInterval, LichessActivityPuzzles, LichessActivityScore,
@@ -28,6 +30,7 @@ pub use perf_stat::{
     LichessPerfStatResultStreak, LichessPerfStatResults, LichessPerfStatStreak,
     LichessPerfStatStreakSpan, LichessPerfStatStreakStamp,
 };
+pub use streamers::{LichessApprovedStreamer, LichessLiveStreamer, LichessStreamDetails};
 
 /// Accessor for the Users API.
 #[derive(Debug)]
@@ -187,6 +190,20 @@ impl<'a> UsersApi<'a> {
             .client
             .request(Method::GET, Host::Default, "/api/streamer/live");
         http::json(request, "Vec<LichessLiveStreamer>").await
+    }
+
+    /// Streams the channels of every approved streamer (Lichess admins only).
+    ///
+    /// Unlike [`live_streamers`](Self::live_streamers), this lists approved
+    /// streamers whether or not they are currently live, and requires
+    /// administrator permissions. `GET /api/streamer/channels`
+    pub async fn streamer_channels(
+        &self,
+    ) -> Result<BoxStream<'static, Result<LichessApprovedStreamer>>> {
+        let request = self
+            .client
+            .request(Method::GET, Host::Default, "/api/streamer/channels");
+        http::stream(request, self.client.max_line_bytes()).await
     }
 
     /// Reads the private notes about a user. `GET /api/user/{username}/note`
@@ -614,33 +631,6 @@ pub struct LichessGlicko {
     pub provisional: Option<bool>,
 }
 
-/// The stream details of a [`LichessLiveStreamer`].
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct LichessStreamDetails {
-    /// The streaming service (`twitch` or `youtube`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub service: Option<String>,
-    /// The stream title.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
-    /// The stream language.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lang: Option<String>,
-}
-
-/// A currently-live streamer. `GET /api/streamer/live`
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct LichessLiveStreamer {
-    /// The streamer's light user info.
-    #[serde(flatten)]
-    pub user: LichessLightUser,
-    /// The current stream details.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub stream: Option<LichessStreamDetails>,
-}
-
 #[cfg(test)]
 mod added_tests {
     use super::*;
@@ -670,13 +660,5 @@ mod added_tests {
         let board: LichessLeaderboard = serde_json::from_str(json).unwrap();
         assert_eq!(board.users[0].perfs["bullet"].rating, 2900);
         assert_eq!(board.users[0].title, Some(LichessTitle::Gm));
-    }
-
-    #[test]
-    fn parses_live_streamer_with_flattened_user() {
-        let json = r#"{"id":"a","name":"A","stream":{"service":"twitch","status":"Live!"}}"#;
-        let streamer: LichessLiveStreamer = serde_json::from_str(json).unwrap();
-        assert_eq!(streamer.user.id, "a");
-        assert_eq!(streamer.stream.unwrap().service.as_deref(), Some("twitch"));
     }
 }

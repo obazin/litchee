@@ -5,6 +5,7 @@
 // run long rather than be split for the sake of the count.
 #![allow(clippy::too_many_lines)]
 
+use futures_util::StreamExt;
 use litchee::LichessClient;
 use litchee::api::users::players::{LichessRatingHistoryPerf, UserQuery};
 use wiremock::matchers::{body_string_contains, method, path, query_param};
@@ -213,6 +214,31 @@ async fn live_streamers_returns_list() {
         .await;
     let streamers = client(&server).users().live_streamers().await.unwrap();
     assert_eq!(streamers[0].user.id, "a");
+}
+
+#[tokio::test]
+async fn streamer_channels_streams_approved() {
+    let server = MockServer::start().await;
+    let body = concat!(
+        r#"{"_id":"ana","tier":2,"twitch":"lichessdotorg"}"#,
+        "\n",
+        r#"{"_id":"bob","tier":0,"youtube":"UC123"}"#,
+        "\n",
+    );
+    Mock::given(method("GET"))
+        .and(path("/api/streamer/channels"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .mount(&server)
+        .await;
+    let stream = client(&server).users().streamer_channels().await.unwrap();
+    let streamers: Vec<_> = stream.collect().await;
+    assert_eq!(streamers.len(), 2);
+    assert_eq!(streamers[0].as_ref().unwrap().id, "ana");
+    assert_eq!(streamers[0].as_ref().unwrap().tier, 2);
+    assert_eq!(
+        streamers[1].as_ref().unwrap().youtube.as_deref(),
+        Some("UC123")
+    );
 }
 
 #[tokio::test]
