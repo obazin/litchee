@@ -9,7 +9,7 @@ use crate::client::LichessClient;
 use crate::config::Host;
 use crate::error::Result;
 use crate::http;
-use crate::model::LichessUser;
+use crate::model::LichessUserExtended;
 
 /// Accessor for the Relations API.
 #[derive(Debug)]
@@ -26,7 +26,7 @@ impl<'a> RelationsApi<'a> {
     /// Streams the users followed by the authenticated user.
     ///
     /// Requires the `follow:read` scope. `GET /api/rel/following`
-    pub async fn following(&self) -> Result<BoxStream<'static, Result<LichessUser>>> {
+    pub async fn following(&self) -> Result<BoxStream<'static, Result<LichessUserExtended>>> {
         let request = self
             .client
             .request(Method::GET, Host::Default, "/api/rel/following");

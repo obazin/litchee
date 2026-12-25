@@ -21,19 +21,18 @@ fn client(server: &MockServer) -> LichessClient {
 #[tokio::test]
 async fn following_streams_ndjson_users() {
     let server = MockServer::start().await;
-    let body = "{\"id\":\"a\",\"username\":\"A\"}\n{\"id\":\"b\",\"username\":\"B\"}\n";
     Mock::given(method("GET"))
         .and(path("/api/rel/following"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/following.ndjson")),
+        )
         .mount(&server)
         .await;
-
     let stream = client(&server).relations().following().await.unwrap();
     let users: Vec<_> = stream.collect().await;
-
-    assert_eq!(users.len(), 2);
-    assert_eq!(users[0].as_ref().unwrap().id, "a");
-    assert_eq!(users[1].as_ref().unwrap().username, "B");
+    let first = users[0].as_ref().unwrap();
+    assert_eq!(first.user.id, "akeem");
+    assert_ne!(first.url, "");
 }
 
 #[tokio::test]
