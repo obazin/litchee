@@ -12,17 +12,20 @@ use crate::error::Result;
 use crate::http;
 use crate::model::LichessTournamentStatus;
 
+mod details;
 mod model;
 mod request;
 
+pub use details::{
+    LichessArenaDuel, LichessArenaDuelPlayer, LichessArenaFeatured, LichessArenaFeaturedClock,
+    LichessArenaFeaturedPlayer, LichessArenaGreatPlayer, LichessArenaPodiumGames,
+    LichessArenaPodiumPlayer, LichessArenaQuote, LichessArenaSpotlight, LichessArenaStats,
+};
 pub use model::{
-    LichessArena, LichessArenaClock, LichessArenaDuel, LichessArenaDuelPlayer,
-    LichessArenaFeatured, LichessArenaFeaturedClock, LichessArenaFeaturedPlayer, LichessArenaFull,
-    LichessArenaGreatPlayer, LichessArenaList, LichessArenaMinRatedGames, LichessArenaPerf,
-    LichessArenaPlayed, LichessArenaPlayedResult, LichessArenaPlayer, LichessArenaPodiumGames,
-    LichessArenaPodiumPlayer, LichessArenaPosition, LichessArenaQuote, LichessArenaRatingLimit,
-    LichessArenaResult, LichessArenaSchedule, LichessArenaSheet, LichessArenaSpotlight,
-    LichessArenaStanding, LichessArenaStats, LichessArenaTeamBattle, LichessTeamBattlePlayer,
+    LichessArena, LichessArenaClock, LichessArenaFull, LichessArenaList, LichessArenaMinRatedGames,
+    LichessArenaPerf, LichessArenaPlayed, LichessArenaPlayedResult, LichessArenaPlayer,
+    LichessArenaPosition, LichessArenaRatingLimit, LichessArenaResult, LichessArenaSchedule,
+    LichessArenaSheet, LichessArenaStanding, LichessArenaTeamBattle, LichessTeamBattlePlayer,
     LichessTeamBattleStandings, LichessTeamBattleTeam,
 };
 pub use request::{ArenaConditions, ArenaGamesRequest, CreateArenaRequest};
