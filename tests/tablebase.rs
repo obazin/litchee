@@ -6,6 +6,7 @@
 #![allow(clippy::too_many_lines)]
 
 use litchee::LichessClient;
+use litchee::api::database::tablebase::TablebaseDtc;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -55,7 +56,7 @@ async fn standard_sends_dtc_query() {
 
     let position = client(&server)
         .tablebase()
-        .standard("8/8/8/8/8/8/8/K6k w - - 0 1", Some("always"))
+        .standard("8/8/8/8/8/8/8/K6k w - - 0 1", Some(TablebaseDtc::Always))
         .await
         .unwrap();
 

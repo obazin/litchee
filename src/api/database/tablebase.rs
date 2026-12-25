@@ -25,9 +25,12 @@ impl<'a> TablebaseApi<'a> {
 
     /// Looks up a standard-chess position. `GET /standard`
     ///
-    /// `dtc` controls distance-to-conversion output (`never`, `auxiliary`, or
-    /// `always`).
-    pub async fn standard(&self, fen: &str, dtc: Option<&str>) -> Result<LichessTablebasePosition> {
+    /// `dtc` controls distance-to-conversion output.
+    pub async fn standard(
+        &self,
+        fen: &str,
+        dtc: Option<TablebaseDtc>,
+    ) -> Result<LichessTablebasePosition> {
         self.lookup("/standard", fen, dtc).await
     }
 
@@ -46,7 +49,7 @@ impl<'a> TablebaseApi<'a> {
         &self,
         path: &str,
         fen: &str,
-        dtc: Option<&str>,
+        dtc: Option<TablebaseDtc>,
     ) -> Result<LichessTablebasePosition> {
         let request = self
             .client
@@ -135,6 +138,9 @@ pub struct LichessTablebaseMove {
     /// Whether there is insufficient material.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub insufficient_material: Option<bool>,
+    /// Whether the move changes the material (capture or promotion).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversion: Option<bool>,
 }
 
 /// Tablebase information about a position.
@@ -175,6 +181,19 @@ pub struct LichessTablebasePosition {
     /// Whether there is insufficient material.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub insufficient_material: Option<bool>,
+}
+
+/// When to look up distance-to-conversion values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum TablebaseDtc {
+    /// Never.
+    Never,
+    /// Only when no other tablebase covers the position (the default).
+    Auxiliary,
+    /// Always.
+    Always,
 }
 
 #[cfg(test)]
