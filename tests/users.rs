@@ -7,7 +7,8 @@
 
 use futures_util::StreamExt;
 use litchee::LichessClient;
-use litchee::api::users::players::{LichessRatingHistoryPerf, UserQuery};
+use litchee::api::users::players::{LichessPlaying, LichessRatingHistoryPerf, UserQuery};
+use litchee::model::LichessPerfType;
 use wiremock::matchers::{body_string_contains, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -199,7 +200,11 @@ async fn top_uses_perf_and_count_path() {
         .respond_with(ResponseTemplate::new(200).set_body_string(body))
         .mount(&server)
         .await;
-    let board = client(&server).users().top("bullet", 10).await.unwrap();
+    let board = client(&server)
+        .users()
+        .top(LichessPerfType::Bullet, 10)
+        .await
+        .unwrap();
     assert_eq!(board.users[0].username, "A");
 }
 
@@ -276,7 +281,7 @@ async fn perf_stats_returns_stats() {
         .await;
     let stats = client(&server)
         .users()
-        .perf_stats("bobby", "blitz")
+        .perf_stats("bobby", LichessPerfType::Blitz)
         .await
         .unwrap();
     assert_eq!(stats.rank, Some(42));
@@ -331,7 +336,7 @@ async fn activity_returns_entries() {
         day.tournaments.as_ref().unwrap().best[0].rank_percent,
         Some(10)
     );
-    assert!(day.other.contains_key("follows"));
+    assert!(day.follows.is_some());
 }
 
 #[tokio::test]
@@ -358,4 +363,63 @@ async fn notes_returns_list() {
         .await;
     let notes = client(&server).users().notes("bobby").await.unwrap();
     assert_eq!(notes[0].text.as_deref(), Some("strong player"));
+}
+
+#[tokio::test]
+async fn perf_stats_decodes_spec_example() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/user/thibault/perf/blitz"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/perf_stat.json")),
+        )
+        .mount(&server)
+        .await;
+    let stats = client(&server)
+        .users()
+        .perf_stats("thibault", LichessPerfType::Blitz)
+        .await
+        .unwrap();
+    assert_eq!(stats.user.unwrap().name, "thibault");
+}
+
+#[tokio::test]
+async fn activity_decodes_spec_example() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/user/bobby/activity"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/user_activity.json")),
+        )
+        .mount(&server)
+        .await;
+    let activity = client(&server).users().activity("bobby").await.unwrap();
+    let follows = activity[0].follows.as_ref().unwrap();
+    assert_eq!(follows.followers.as_ref().unwrap().ids.len(), 3);
+    assert!(activity.iter().all(|entry| entry.other.is_empty()));
+}
+
+#[tokio::test]
+async fn statuses_decode_game_details_and_bare_flags() {
+    let server = MockServer::start().await;
+    // The spec only documents the flag; Lichess mixes both in one response.
+    let body = r#"[
+        {"id":"a","name":"A","playing":{"id":"uovTCKce","clock":"1+0","variant":"chess960"}},
+        {"id":"b","name":"B","playing":true}]"#;
+    Mock::given(method("GET"))
+        .and(path("/api/users/status"))
+        .and(query_param("withGameMetas", "true"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .mount(&server)
+        .await;
+    let statuses = client(&server)
+        .users()
+        .statuses(&["a", "b"], None, None, Some(true))
+        .await
+        .unwrap();
+    assert!(matches!(
+        &statuses[0].playing,
+        Some(LichessPlaying::Game(game)) if game.id == "uovTCKce"
+    ));
+    assert_eq!(statuses[1].playing, Some(LichessPlaying::Flag(true)));
 }

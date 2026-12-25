@@ -13,24 +13,34 @@ use crate::client::LichessClient;
 use crate::config::Host;
 use crate::error::Result;
 use crate::http;
-use crate::model::{LichessLightUser, LichessTitle, LichessUser, LichessUserExtended};
+use crate::model::{
+    LichessLightUser, LichessPerfType, LichessTitle, LichessUser, LichessUserExtended,
+    LichessVariantKey,
+};
 
 mod activity;
 mod perf_stat;
 mod streamers;
 
 pub use activity::{
-    LichessActivity, LichessActivityInterval, LichessActivityPuzzles, LichessActivityScore,
-    LichessActivityScoreProgress, LichessActivityTournament, LichessActivityTournamentResult,
-    LichessActivityTournaments,
+    LichessActivity, LichessActivityCorrespondenceEnds, LichessActivityCorrespondenceGame,
+    LichessActivityCorrespondenceMoves, LichessActivityCorrespondenceResults,
+    LichessActivityFollowList, LichessActivityFollows, LichessActivityInterval,
+    LichessActivityOpponent, LichessActivityPatron, LichessActivityPost, LichessActivityPractice,
+    LichessActivityPuzzles, LichessActivityScore, LichessActivityScoreProgress,
+    LichessActivityStudy, LichessActivityTeam, LichessActivityTopic, LichessActivityTournament,
+    LichessActivityTournamentResult, LichessActivityTournaments,
 };
 pub use perf_stat::{
     LichessPerfStat, LichessPerfStatCount, LichessPerfStatDetails, LichessPerfStatPerf,
     LichessPerfStatPlayStreak, LichessPerfStatRatingAt, LichessPerfStatResult,
     LichessPerfStatResultStreak, LichessPerfStatResults, LichessPerfStatStreak,
-    LichessPerfStatStreakSpan, LichessPerfStatStreakStamp,
+    LichessPerfStatStreakSpan, LichessPerfStatStreakStamp, LichessPerfStatUser,
 };
-pub use streamers::{LichessApprovedStreamer, LichessLiveStreamer, LichessStreamDetails};
+pub use streamers::{
+    LichessApprovedStreamer, LichessLiveStreamer, LichessStreamDetails, LichessStreamerProfile,
+    LichessStreamingService,
+};
 
 /// Accessor for the Users API.
 #[derive(Debug)]
@@ -145,11 +155,15 @@ impl<'a> UsersApi<'a> {
     /// Gets a user's statistics in a single perf.
     ///
     /// `GET /api/user/{username}/perf/{perf}`
-    pub async fn perf_stats(&self, username: &str, perf: &str) -> Result<LichessPerfStat> {
+    pub async fn perf_stats(
+        &self,
+        username: &str,
+        perf: LichessPerfType,
+    ) -> Result<LichessPerfStat> {
         let path = format!(
             "/api/user/{}/perf/{}",
             http::segment(username),
-            http::segment(perf)
+            perf.as_str()
         );
         let request = self.client.request(Method::GET, Host::Default, &path);
         http::json(request, "LichessPerfStat").await
@@ -175,8 +189,8 @@ impl<'a> UsersApi<'a> {
     /// Gets the top `nb` players for a single perf.
     ///
     /// `GET /api/player/top/{nb}/{perfType}`
-    pub async fn top(&self, perf: &str, nb: u32) -> Result<LichessLeaderboard> {
-        let path = format!("/api/player/top/{nb}/{}", http::segment(perf));
+    pub async fn top(&self, perf: LichessPerfType, nb: u32) -> Result<LichessLeaderboard> {
+        let path = format!("/api/player/top/{nb}/{}", perf.as_str());
         let request = self
             .client
             .request(Method::GET, Host::Default, &path)
@@ -419,9 +433,10 @@ pub struct LichessUserStatus {
     /// Whether the user is currently online.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub online: Option<bool>,
-    /// Whether the user is currently playing a game.
+    /// Whether the user is currently playing a game, and which one when
+    /// requested with `withGameMetas`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub playing: Option<bool>,
+    pub playing: Option<LichessPlaying>,
     /// Whether the user is currently streaming.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub streaming: Option<bool>,
@@ -451,11 +466,40 @@ pub struct LichessCrosstable {
 /// The ongoing match score between two players.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[non_exhaustive]
 pub struct LichessMatchup {
     /// Each user's score in the current match, keyed by user id.
     pub users: HashMap<String, f64>,
     /// Number of games in the current match.
     pub nb_games: u32,
+}
+
+/// Whether a user is playing, in a [`LichessUserStatus`].
+///
+/// Even when game details are requested, Lichess sends a bare flag for games it
+/// gives no details about.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(untagged)]
+#[non_exhaustive]
+pub enum LichessPlaying {
+    /// Whether the user is playing, without details.
+    Flag(bool),
+    /// The game being played.
+    Game(LichessPlayingGame),
+}
+
+/// The game a user is playing, in a [`LichessUserStatus`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessPlayingGame {
+    /// The game id.
+    pub id: String,
+    /// The clock, e.g. `3+2`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub clock: Option<String>,
+    /// The variant (absent for standard chess).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<LichessVariantKey>,
 }
 
 #[cfg(test)]
@@ -493,7 +537,7 @@ mod tests {
         let status: LichessUserStatus = serde_json::from_str(json).unwrap();
         assert_eq!(status.user.id, "bobby");
         assert_eq!(status.online, Some(true));
-        assert_eq!(status.playing, Some(false));
+        assert_eq!(status.playing, Some(LichessPlaying::Flag(false)));
         assert_eq!(status.streaming, None);
     }
 
@@ -607,6 +651,9 @@ pub struct LichessTopUser {
     /// Whether the user is online.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub online: Option<bool>,
+    /// Deprecated patron flag; prefer [`patron_color`](Self::patron_color).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patron: Option<bool>,
 }
 
 /// A single-perf leaderboard. `GET /api/player/top/{nb}/{perfType}`

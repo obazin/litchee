@@ -212,11 +212,19 @@ pub struct LichessPerfStat {
     pub rank: Option<u32>,
     /// The user.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub user: Option<LichessLightUser>,
+    pub user: Option<LichessPerfStatUser>,
     /// The rating details.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub perf: Option<LichessPerfStatPerf>,
     /// The detailed statistics aggregate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stat: Option<LichessPerfStatDetails>,
+}
+
+/// The user a [`LichessPerfStat`] is about, given by name only.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessPerfStatUser {
+    /// The display name.
+    pub name: String,
 }

@@ -1,0 +1,265 @@
+[
+  {
+    "interval": {
+      "start": 1796169600000,
+      "end": 1796256000000
+    },
+    "follows": {
+      "in": {
+        "ids": [
+          "rq-180",
+          "victorxd_2013",
+          "camp3on_aj3dr3z_k1d"
+        ]
+      }
+    }
+  },
+  {
+    "interval": {
+      "start": 1796083200000,
+      "end": 1796169600000
+    },
+    "puzzles": {
+      "score": {
+        "win": 1,
+        "loss": 0,
+        "draw": 0,
+        "rp": {
+          "before": 1876,
+          "after": 1876
+        }
+      }
+    },
+    "follows": {
+      "in": {
+        "ids": [
+          "seenias",
+          "abhiram201805",
+          "quiet_trap",
+          "kmut",
+          "wilddefiantfortress",
+          "yunuskurumahmut",
+          "amrdela3aga",
+          "dev-anirudh",
+          "irondller",
+          "misk123",
+          "g4n3sh_76"
+        ]
+      }
+    }
+  },
+  {
+    "interval": {
+      "start": 1795996800000,
+      "end": 1796083200000
+    },
+    "games": {
+      "blitz": {
+        "win": 1,
+        "loss": 1,
+        "draw": 0,
+        "rp": {
+          "before": 1748,
+          "after": 1749
+        }
+      }
+    },
+    "follows": {
+      "in": {
+        "ids": [
+          "d2gs",
+          "pawns_are_no_nuts",
+          "genie0407",
+          "positional-bishop",
+          "enigmablock",
+          "ahmetozcelep61",
+          "prolificbaker",
+          "mokshad2018",
+          "theunbelievably",
+          "tigran_barmbek",
+          "imstillnotzachary",
+          "ledx99",
+          "zhangchenshuang"
+        ]
+      }
+    },
+    "stream": true
+  },
+  {
+    "interval": {
+      "start": 1795910400000,
+      "end": 1795996800000
+    },
+    "games": {
+      "blitz": {
+        "win": 1,
+        "loss": 2,
+        "draw": 0,
+        "rp": {
+          "before": 1755,
+          "after": 1748
+        }
+      },
+      "rapid": {
+        "win": 0,
+        "loss": 1,
+        "draw": 0,
+        "rp": {
+          "before": 1855,
+          "after": 1838
+        }
+      }
+    },
+    "puzzles": {
+      "score": {
+        "win": 0,
+        "loss": 1,
+        "draw": 0,
+        "rp": {
+          "before": 1876,
+          "after": 1876
+        }
+      }
+    },
+    "follows": {
+      "in": {
+        "ids": [
+          "finsharkotter",
+          "wtxup_53",
+          "hughuss",
+          "rizalrizal",
+          "lioanys",
+          "elijahlow",
+          "king_akileshk-2",
+          "sabyasachi123",
+          "naruto355_mine",
+          "mihailutkin",
+          "subhalokind",
+          "lion_of_chess45",
+          "worldbs75",
+          "kuromi12345",
+          "ix_balam"
+        ]
+      }
+    },
+    "stream": true
+  },
+  {
+    "interval": {
+      "start": 1795824000000,
+      "end": 1795910400000
+    },
+    "games": {
+      "blitz": {
+        "win": 2,
+        "loss": 5,
+        "draw": 2,
+        "rp": {
+          "before": 1772,
+          "after": 1755
+        }
+      }
+    },
+    "puzzles": {
+      "score": {
+        "win": 1,
+        "loss": 0,
+        "draw": 0,
+        "rp": {
+          "before": 1876,
+          "after": 1876
+        }
+      }
+    },
+    "follows": {
+      "in": {
+        "ids": [
+          "abishekanbazhagan",
+          "wgmemily",
+          "luckyfree",
+          "maxim-laptev",
+          "dfsever2015",
+          "improbablycooked",
+          "atalaymiray",
+          "manawanui",
+          "legendaryshewolf",
+          "hellogpt",
+          "yoo_crazygamer21",
+          "rain0101",
+          "fionasahu1"
+        ]
+      }
+    },
+    "stream": true
+  },
+  {
+    "interval": {
+      "start": 1795737600000,
+      "end": 1795824000000
+    },
+    "puzzles": {
+      "score": {
+        "win": 0,
+        "loss": 1,
+        "draw": 0,
+        "rp": {
+          "before": 1876,
+          "after": 1876
+        }
+      }
+    },
+    "follows": {
+      "in": {
+        "ids": [
+          "fabi_om17",
+          "fischmcchicken",
+          "bentolauar",
+          "yigtkuru",
+          "jagannath_chess",
+          "daiwikskrishna15",
+          "mkk2016",
+          "guptashaurya10",
+          "yuvaanmittal",
+          "kianshpraveen",
+          "enabw",
+          "prateek_001",
+          "thebestbiker2015"
+        ]
+      }
+    },
+    "stream": true
+  },
+  {
+    "interval": {
+      "start": 1795651200000,
+      "end": 1795737600000
+    },
+    "games": {
+      "rapid": {
+        "win": 0,
+        "loss": 1,
+        "draw": 0,
+        "rp": {
+          "before": 1855,
+          "after": 1855
+        }
+      }
+    },
+    "follows": {
+      "in": {
+        "ids": [
+          "creativehikaru",
+          "snowflake2015",
+          "earloflothian",
+          "nikolapierre",
+          "messi2812",
+          "serafin97",
+          "rdarwishbrazia",
+          "mrtotipotent",
+          "ezztapnplay",
+          "liamthedonutt"
+        ]
+      }
+    }
+  }
+]
