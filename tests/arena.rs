@@ -8,7 +8,7 @@
 use futures_util::StreamExt;
 use litchee::LichessClient;
 use litchee::api::tournaments::arena::ArenaConditions;
-use litchee::model::GameExportOptions;
+use litchee::model::{GameExportOptions, LichessTournamentStatus};
 use wiremock::matchers::{
     body_string_contains, header, method, path, query_param, query_param_is_missing,
 };
@@ -261,7 +261,14 @@ async fn created_by_streams_arenas() {
         .await;
     let stream = client(&server)
         .arena()
-        .created_by("bob", Some(5), &[10, 20])
+        .created_by(
+            "bob",
+            Some(5),
+            &[
+                LichessTournamentStatus::Created,
+                LichessTournamentStatus::Started,
+            ],
+        )
         .await
         .unwrap();
     let arenas: Vec<_> = stream.collect().await;
@@ -301,14 +308,16 @@ async fn setup_team_battle_posts_teams() {
 }
 
 #[tokio::test]
-async fn played_by_streams_arenas() {
+async fn played_by_streams_arenas_with_results() {
     let server = MockServer::start().await;
-    let body = "{\"id\":\"a\"}\n{\"id\":\"b\"}\n";
     Mock::given(method("GET"))
         .and(path("/api/user/bob/tournament/played"))
         .and(query_param("nb", "3"))
         .and(query_param("performance", "true"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/arena_played.ndjson")),
+        )
         .mount(&server)
         .await;
     let stream = client(&server)
@@ -316,8 +325,10 @@ async fn played_by_streams_arenas() {
         .played_by("bob", Some(3), Some(true))
         .await
         .unwrap();
-    let arenas: Vec<_> = stream.collect().await;
-    assert_eq!(arenas.len(), 2);
+    let played: Vec<_> = stream.collect().await;
+    let first = played[0].as_ref().unwrap();
+    assert_eq!(first.tournament.id, "7Dh4UC56");
+    assert!(first.player.rank > 0);
 }
 
 #[tokio::test]
@@ -340,4 +351,24 @@ async fn terminate_posts_to_the_terminate_path() {
         .mount(&server)
         .await;
     client(&server).arena().terminate("abc").await.unwrap();
+}
+
+#[tokio::test]
+async fn get_decodes_spec_example() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/tournament/QITRjufu"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/arena_full.json")),
+        )
+        .mount(&server)
+        .await;
+    let arena = client(&server).arena().get("QITRjufu", None).await.unwrap();
+    assert!(
+        arena
+            .starts_at
+            .is_some_and(|starts_at| starts_at.ends_with('Z'))
+    );
+    assert_eq!(arena.podium[0].score, Some(148));
+    assert!(arena.stats.is_some());
 }

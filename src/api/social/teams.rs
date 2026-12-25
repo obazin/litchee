@@ -12,7 +12,7 @@ use crate::client::LichessClient;
 use crate::config::Host;
 use crate::error::Result;
 use crate::http;
-use crate::model::{LichessLightUser, LichessUser};
+use crate::model::{LichessLightUser, LichessTournamentStatus, LichessUser};
 use crate::secret::Secret;
 
 /// Form body for joining a team.
@@ -251,7 +251,7 @@ pub struct TeamTournamentQuery<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     max: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    status: Option<&'a str>,
+    status: Option<LichessTournamentStatus>,
     #[serde(rename = "createdBy", skip_serializing_if = "Option::is_none")]
     created_by: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -266,9 +266,9 @@ impl<'a> TeamTournamentQuery<'a> {
         self
     }
 
-    /// Filter by tournament status (`created`, `started`, or `finished`).
+    /// Only tournaments at this lifecycle stage.
     #[must_use]
-    pub fn status(mut self, status: &'a str) -> Self {
+    pub fn status(mut self, status: LichessTournamentStatus) -> Self {
         self.status = Some(status);
         self
     }
@@ -516,7 +516,7 @@ mod tests {
     fn team_tournament_query_serializes_filters() {
         let query = TeamTournamentQuery::default()
             .max(10)
-            .status("started")
+            .status(LichessTournamentStatus::Started)
             .created_by("thibault");
         let encoded = serde_urlencoded::to_string(&query).unwrap();
         assert_eq!(encoded, "max=10&status=started&createdBy=thibault");

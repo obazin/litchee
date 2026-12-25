@@ -9,6 +9,7 @@ use futures_util::StreamExt;
 use litchee::LichessClient;
 use litchee::api::social::teams::TeamTournamentQuery;
 use litchee::model::LichessTitle;
+use litchee::model::LichessTournamentStatus;
 use wiremock::matchers::{body_string_contains, method, path, query_param, query_param_is_missing};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
@@ -339,7 +340,10 @@ async fn swiss_tournaments_streams() {
 
     let stream = client(&server)
         .teams()
-        .swiss_tournaments("coders", &TeamTournamentQuery::default().status("started"))
+        .swiss_tournaments(
+            "coders",
+            &TeamTournamentQuery::default().status(LichessTournamentStatus::Started),
+        )
         .await
         .unwrap();
     let swisses: Vec<_> = stream.collect().await;

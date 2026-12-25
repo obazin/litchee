@@ -11,7 +11,9 @@ use crate::client::LichessClient;
 use crate::config::Host;
 use crate::error::{ApiErrorKind, LichessError, Result};
 use crate::http;
-use crate::model::{GameExportOptions, LichessTitle, LichessVariantKey};
+use crate::model::{
+    GameExportOptions, LichessTitle, LichessTournamentStatus, LichessVariantKey, LichessVerdicts,
+};
 
 /// Reclassifies a `401` from a Swiss edit/schedule request as the distinct
 /// [`ApiErrorKind::SwissUnauthorizedEdit`] ownership rejection — the spec's
@@ -387,10 +389,10 @@ impl<'a> CreateSwissRequest<'a> {
         self
     }
 
-    /// Sets who may use the chat (Lichess `chatFor` code).
+    /// Sets who may use the chat.
     #[must_use]
-    pub fn chat_for(mut self, chat_for: u32) -> Self {
-        self.form.chat_for = Some(chat_for);
+    pub fn chat_for(mut self, access: SwissChatAccess) -> Self {
+        self.form.chat_for = Some(access.code());
         self
     }
 
@@ -461,7 +463,7 @@ impl<'a> SwissGamesRequest<'a> {
         self
     }
 
-    /// Executes the export, streaming games as decoded JSON values.
+    /// Executes the export, streaming the decoded games.
     pub async fn stream(self) -> Result<BoxStream<'static, Result<LichessGame>>> {
         let request = self.request(http::ACCEPT_NDJSON);
         http::stream(request, self.client.max_line_bytes()).await
@@ -538,7 +540,7 @@ pub struct LichessSwiss {
     pub clock: Option<LichessSwissClock>,
     /// The variant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub variant: Option<String>,
+    pub variant: Option<LichessVariantKey>,
     /// The current round number.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub round: Option<u32>,
@@ -551,15 +553,21 @@ pub struct LichessSwiss {
     /// The number of ongoing games.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nb_ongoing: Option<u32>,
-    /// The status (`created`, `started`, or `finished`).
+    /// The lifecycle stage.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub status: Option<String>,
+    pub status: Option<LichessTournamentStatus>,
     /// Whether the tournament is rated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rated: Option<bool>,
     /// When the next round starts.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next_round: Option<LichessSwissNextRound>,
+    /// Aggregate statistics, once finished.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stats: Option<LichessSwissStats>,
+    /// Whether the authenticated user may enter.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub verdicts: Option<LichessVerdicts>,
 }
 
 /// One entry in a swiss results stream.
@@ -585,6 +593,56 @@ pub struct LichessSwissResult {
     /// The player's tournament performance rating.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub performance: Option<u32>,
+    /// Whether the player is absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub absent: Option<bool>,
+}
+
+/// Aggregate statistics of a finished swiss.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct LichessSwissStats {
+    /// Games played.
+    pub games: u32,
+    /// Games won by White.
+    pub white_wins: u32,
+    /// Games won by Black.
+    pub black_wins: u32,
+    /// Drawn games.
+    pub draws: u32,
+    /// Byes.
+    pub byes: u32,
+    /// Absences.
+    pub absences: u32,
+    /// The average rating.
+    pub average_rating: u32,
+}
+
+/// Who may read and write in the chat of a swiss tournament.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum SwissChatAccess {
+    /// Nobody.
+    Nobody,
+    /// Team leaders.
+    TeamLeaders,
+    /// Team members.
+    TeamMembers,
+    /// Everyone.
+    Everyone,
+}
+
+impl SwissChatAccess {
+    /// The numeric code Lichess uses.
+    fn code(self) -> u32 {
+        match self {
+            Self::Nobody => 0,
+            Self::TeamLeaders => 10,
+            Self::TeamMembers => 20,
+            Self::Everyone => 30,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -677,5 +735,17 @@ mod tests {
             let form = serde_urlencoded::to_string([("roundInterval", interval)]).unwrap();
             assert_eq!(form, expected);
         }
+    }
+
+    #[test]
+    fn chat_access_codes_match_the_spec() {
+        let codes = [
+            SwissChatAccess::Nobody,
+            SwissChatAccess::TeamLeaders,
+            SwissChatAccess::TeamMembers,
+            SwissChatAccess::Everyone,
+        ]
+        .map(SwissChatAccess::code);
+        assert_eq!(codes, [0, 10, 20, 30]);
     }
 }

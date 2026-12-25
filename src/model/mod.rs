@@ -9,6 +9,7 @@ mod game_export;
 mod perf;
 mod pgn_export;
 mod title;
+pub(crate) mod tournament;
 mod user;
 
 pub use common::{
@@ -19,6 +20,7 @@ pub use game_export::GameExportOptions;
 pub use perf::{LichessPerf, LichessPerfs, LichessPuzzleModePerf};
 pub use pgn_export::PgnExportOptions;
 pub use title::LichessTitle;
+pub use tournament::{LichessTournamentStatus, LichessVerdict, LichessVerdicts};
 pub use user::{
     LichessCount, LichessLightUser, LichessPlayTime, LichessProfile, LichessStreamerChannel,
     LichessStreamerInfo, LichessUser, LichessUserExtended,
