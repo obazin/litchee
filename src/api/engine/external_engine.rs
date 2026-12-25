@@ -6,7 +6,6 @@
 use futures_util::stream::BoxStream;
 use reqwest::{Method, StatusCode};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
 
 use crate::client::LichessClient;
 use crate::config::Host;
@@ -83,7 +82,7 @@ impl<'a> ExternalEngineApi<'a> {
         id: &str,
         client_secret: &str,
         work: &LichessExternalEngineWork,
-    ) -> Result<BoxStream<'static, Result<Value>>> {
+    ) -> Result<BoxStream<'static, Result<LichessEngineAnalysis>>> {
         let path = format!("/api/external-engine/{}/analyse", http::segment(id));
         let body = serde_json::json!({ "clientSecret": client_secret, "work": work });
         let request = self
@@ -157,9 +156,9 @@ pub struct LichessExternalEngine {
     pub max_threads: u32,
     /// Maximum hash table size, in MiB.
     pub max_hash: u32,
-    /// Supported variants (UCI variant names).
+    /// Supported variants.
     #[serde(default)]
-    pub variants: Vec<String>,
+    pub variants: Vec<LichessUciVariant>,
     /// Arbitrary provider bookkeeping data.
     #[serde(default)]
     pub provider_data: Option<String>,
@@ -182,12 +181,87 @@ pub struct LichessExternalEngineRegistration {
     pub max_hash: u32,
     /// A secret shared with the engine provider.
     pub provider_secret: Secret<String>,
-    /// Supported variants (UCI variant names).
+    /// Supported variants.
     #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub variants: Vec<String>,
+    pub variants: Vec<LichessUciVariant>,
     /// Arbitrary provider bookkeeping data.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub provider_data: Option<String>,
+}
+
+/// A variant, by its UCI name.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum LichessUciVariant {
+    /// Standard chess (including Chess960).
+    #[default]
+    #[serde(rename = "chess")]
+    Chess,
+    /// Crazyhouse.
+    #[serde(rename = "crazyhouse")]
+    Crazyhouse,
+    /// Antichess.
+    #[serde(rename = "antichess")]
+    Antichess,
+    /// Atomic.
+    #[serde(rename = "atomic")]
+    Atomic,
+    /// Horde.
+    #[serde(rename = "horde")]
+    Horde,
+    /// King of the Hill.
+    #[serde(rename = "kingofthehill")]
+    KingOfTheHill,
+    /// Racing Kings.
+    #[serde(rename = "racingkings")]
+    RacingKings,
+    /// Three-check.
+    #[serde(rename = "3check")]
+    ThreeCheck,
+}
+
+/// A unit of analysis work acquired by an engine provider.
+/// `POST /api/external-engine/work`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessEngineWork {
+    /// The work id, used to submit results.
+    pub id: String,
+    /// The analysis to run.
+    pub work: LichessExternalEngineWork,
+    /// The engine to run it with.
+    pub engine: LichessExternalEngine,
+}
+
+/// A principal variation of an engine analysis.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessEngineLine {
+    /// The search depth.
+    pub depth: u32,
+    /// The moves, in UCI.
+    pub moves: Vec<String>,
+    /// The evaluation in centipawns, from White's point of view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cp: Option<i32>,
+    /// Signed moves to mate, from White's point of view.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mate: Option<i32>,
+}
+
+/// A progress update of an analysis.
+/// `POST /api/external-engine/{id}/analyse`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessEngineAnalysis {
+    /// How long the search has been running, in milliseconds.
+    pub time: u64,
+    /// The search depth.
+    pub depth: u32,
+    /// Nodes visited so far.
+    pub nodes: u64,
+    /// The principal variations, best first.
+    pub pvs: Vec<LichessEngineLine>,
 }
 
 #[cfg(test)]
@@ -201,7 +275,7 @@ mod tests {
         let engine: LichessExternalEngine = serde_json::from_str(json).unwrap();
         assert_eq!(engine.id, "eng");
         assert_eq!(engine.max_threads, 8);
-        assert_eq!(engine.variants, vec!["chess"]);
+        assert_eq!(engine.variants, vec![LichessUciVariant::Chess]);
     }
 
     #[test]
@@ -213,7 +287,7 @@ mod tests {
             user_id: "u".to_owned(),
             max_threads: 8,
             max_hash: 256,
-            variants: vec!["chess".to_owned()],
+            variants: vec![LichessUciVariant::Chess],
             provider_data: None,
         };
         let debug = format!("{engine:?}");
@@ -258,7 +332,7 @@ mod tests {
 /// `movetime`, `depth`, or `nodes` as the search limit.
 ///
 /// `POST /api/external-engine/{id}/analyse`
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LichessExternalEngineWork {
     /// Identifies the analysis session; providers may clear the hash between sessions.
@@ -270,32 +344,19 @@ pub struct LichessExternalEngineWork {
     /// Requested number of principal variations (1–5).
     pub multi_pv: u32,
     /// UCI variant name.
-    pub variant: String,
+    pub variant: LichessUciVariant,
     /// Initial position of the game (FEN).
     pub initial_fen: String,
     /// Moves played from the initial position, in UCI notation.
     #[serde(default)]
     pub moves: Vec<String>,
     /// Search limit: analyse the position for this many milliseconds.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub movetime: Option<u32>,
     /// Search limit: analyse the position to this depth.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub depth: Option<u32>,
     /// Search limit: analyse this many nodes.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub nodes: Option<u64>,
-}
-
-/// A unit of analysis work acquired by an engine provider.
-/// `POST /api/external-engine/work`
-#[derive(Debug, Clone, Default, PartialEq, Serialize, serde::Deserialize)]
-#[non_exhaustive]
-pub struct LichessEngineWork {
-    /// The work id, used to submit results.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub id: Option<String>,
-    /// All other fields (the work specification), preserved verbatim.
-    #[serde(flatten)]
-    pub other: std::collections::HashMap<String, serde_json::Value>,
+    pub nodes: Option<u64>,
 }

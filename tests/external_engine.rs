@@ -83,17 +83,14 @@ async fn update_puts_json_registration() {
 #[tokio::test]
 async fn analyse_streams_output() {
     let server = MockServer::start().await;
-    let body = concat!(
-        r#"{"time":10,"pvs":[]}"#,
-        "\n",
-        r#"{"time":20,"pvs":[]}"#,
-        "\n",
-    );
     Mock::given(method("POST"))
         .and(path("/api/external-engine/eng/analyse"))
         .and(body_string_contains("\"sessionId\":\"s\""))
         .and(body_string_contains("\"movetime\":500"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/engine_analysis.ndjson")),
+        )
         .mount(&server)
         .await;
     let client = LichessClient::builder()
@@ -113,7 +110,7 @@ async fn analyse_streams_output() {
         .await
         .unwrap();
     let items: Vec<_> = stream.collect().await;
-    assert_eq!(items.len(), 2);
+    assert_eq!(items[0].as_ref().unwrap().pvs[0].cp, Some(13));
 }
 
 #[tokio::test]
@@ -207,7 +204,9 @@ async fn acquire_work_returns_work_on_200() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/api/external-engine/work"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"id":"w1","sessionId":"s"}"#))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/engine_work.json")),
+        )
         .mount(&server)
         .await;
     let client = LichessClient::builder()
@@ -221,5 +220,7 @@ async fn acquire_work_returns_work_on_200() {
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(work.id.as_deref(), Some("w1"));
+    assert_eq!(work.id, "dfWmlfdy0caStBY1");
+    assert_eq!(work.work.depth, Some(1));
+    assert_eq!(work.work.moves, ["e2e4", "g8f6"]);
 }
