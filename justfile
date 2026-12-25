@@ -46,6 +46,17 @@ check-fn-size:
 audit *ARGUMENTS:
     python3 scripts/audit.py "$@"
 
+# --- Spec conformance ----------------------------------------------------------
+
+# Every example of the vendored spec against the crate's types: fails when one
+# does not decode, loses a documented field, or is not mapped to a type in
+# tests/spec_conformance.rs. Mocks cannot catch this: they encode what we
+# believe the API sends. Needs the submodule.
+#
+# Decode every example of the vendored spec with the crate's types.
+conformance:
+    python3 scripts/spec-conformance.py
+
 # --- Release automation ------------------------------------------------------
 
 # LEVEL is `patch`, `minor`, or `major`:
