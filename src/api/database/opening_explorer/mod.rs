@@ -323,6 +323,15 @@ pub struct LichessExplorerMove {
     /// A sample game with this move.
     #[serde(default)]
     pub game: Option<LichessExplorerGame>,
+    /// The average rating of the player's opponents (player database only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub average_opponent_rating: Option<u32>,
+    /// The player's performance rating (player database only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub performance: Option<u32>,
+    /// The opening after this move, if named.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opening: Option<LichessExplorerOpening>,
 }
 
 /// The opening-explorer result for a position.
@@ -352,6 +361,9 @@ pub struct LichessExplorerResult {
     /// lookup was sent with `history(true)`; `None` otherwise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history: Option<Vec<LichessExplorerHistoryMonth>>,
+    /// How many requests are ahead in the indexing queue (player database only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue_position: Option<u32>,
 }
 
 #[cfg(test)]
