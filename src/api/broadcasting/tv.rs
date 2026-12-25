@@ -102,7 +102,7 @@ impl<'a> TvChannelGamesRequest<'a> {
         self
     }
 
-    /// Executes the export, streaming games as decoded JSON values.
+    /// Executes the export, streaming the decoded games.
     pub async fn stream(self) -> Result<BoxStream<'static, Result<LichessGame>>> {
         let request = self.request(http::ACCEPT_NDJSON);
         http::stream(request, self.client.max_line_bytes()).await

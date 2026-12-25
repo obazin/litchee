@@ -5,7 +5,7 @@ use reqwest::Method;
 use reqwest::header::ACCEPT;
 
 use super::GamesApi;
-use super::model::{LichessGame, LichessGameMoveUpdate};
+use super::model::{LichessGame, LichessGameMoveUpdate, LichessStreamedGame};
 use crate::config::Host;
 use crate::error::Result;
 use crate::http;
@@ -40,7 +40,7 @@ impl GamesApi<'_> {
         &self,
         usernames: &[&str],
         with_current_games: Option<bool>,
-    ) -> Result<BoxStream<'static, Result<LichessGame>>> {
+    ) -> Result<BoxStream<'static, Result<LichessStreamedGame>>> {
         let request = self
             .client
             .request(Method::POST, Host::Default, "/api/stream/games-by-users")
@@ -55,7 +55,7 @@ impl GamesApi<'_> {
         &self,
         stream_id: &str,
         ids: &[&str],
-    ) -> Result<BoxStream<'static, Result<LichessGame>>> {
+    ) -> Result<BoxStream<'static, Result<LichessStreamedGame>>> {
         let path = format!("/api/stream/games/{}", http::segment(stream_id));
         let request = self
             .client

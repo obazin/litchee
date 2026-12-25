@@ -12,7 +12,7 @@ use crate::config::Host;
 use crate::error::Result;
 use crate::http;
 use crate::http::{ACCEPT_JSON, ACCEPT_NDJSON, ACCEPT_PGN};
-use crate::model::GameExportOptions;
+use crate::model::{GameExportOptions, LichessColor, LichessPerfType};
 
 /// Sort order for a games export.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -114,9 +114,9 @@ struct UserGamesQuery<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     rated: Option<bool>,
     #[serde(rename = "perfType", skip_serializing_if = "Option::is_none")]
-    perf_type: Option<&'a str>,
+    perf_type: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    color: Option<&'a str>,
+    color: Option<LichessColor>,
     #[serde(skip_serializing_if = "Option::is_none")]
     analysed: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -177,16 +177,17 @@ impl<'a> UserGamesRequest<'a> {
         self
     }
 
-    /// Only games in these speeds/variants (comma-separated perf types).
+    /// Only games in these speeds/variants (none means all of them).
     #[must_use]
-    pub fn perf_type(mut self, perf_type: &'a str) -> Self {
-        self.query.perf_type = Some(perf_type);
+    pub fn perf_type(mut self, perf_types: &[LichessPerfType]) -> Self {
+        let names: Vec<&str> = perf_types.iter().map(|perf| perf.as_str()).collect();
+        self.query.perf_type = (!names.is_empty()).then(|| names.join(","));
         self
     }
 
-    /// Only games played as this color (`"white"` or `"black"`).
+    /// Only games played as this color.
     #[must_use]
-    pub fn color(mut self, color: &'a str) -> Self {
+    pub fn color(mut self, color: LichessColor) -> Self {
         self.query.color = Some(color);
         self
     }
@@ -240,7 +241,7 @@ impl<'a> UserGamesRequest<'a> {
         self
     }
 
-    /// Executes the export, streaming games as decoded JSON values.
+    /// Executes the export, streaming the decoded games.
     pub async fn stream(self) -> Result<BoxStream<'static, Result<LichessGame>>> {
         let path = format!("/api/games/user/{}", http::segment(self.username));
         let request = self
@@ -290,7 +291,7 @@ impl<'a> ExportByIdsRequest<'a> {
         self
     }
 
-    /// Executes the export, streaming games as decoded JSON values.
+    /// Executes the export, streaming the decoded games.
     pub async fn stream(self) -> Result<BoxStream<'static, Result<LichessGame>>> {
         let request = self
             .client
@@ -388,7 +389,7 @@ impl<'a> ExportBookmarksRequest<'a> {
         self
     }
 
-    /// Executes the export, streaming games as decoded JSON values.
+    /// Executes the export, streaming the decoded games.
     pub async fn stream(self) -> Result<BoxStream<'static, Result<LichessGame>>> {
         let request = self
             .client

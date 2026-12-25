@@ -111,6 +111,7 @@ println!("Hello, {}", user.account().profile().await?.user.username);
 ```rust,no_run
 use futures_util::StreamExt;
 use litchee::LichessClient;
+use litchee::model::LichessPerfType;
 
 # async fn run() -> litchee::Result<()> {
 let client = LichessClient::builder().token("lip_your_token").build()?;
@@ -122,7 +123,7 @@ let mut games = client
     .export_user(&me.user.username)
     .max(20)
     .rated(true)
-    .perf_type("blitz")
+    .perf_type(&[LichessPerfType::Blitz])
     .stream()
     .await?;
 

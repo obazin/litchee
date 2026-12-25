@@ -21,9 +21,10 @@ pub use model::{
     LichessAnalysisPhases, LichessGame, LichessGameArenaTour, LichessGameChatMessage,
     LichessGameClock, LichessGameDivision, LichessGameMoveAnalysis, LichessGameMoveUpdate,
     LichessGameOpening, LichessGamePlayer, LichessGamePlayers, LichessGameStatus,
-    LichessGameStatusName, LichessGameSwissTour, LichessImportedGame, LichessMoveJudgment,
-    LichessNowPlaying, LichessNowPlayingGame, LichessNowPlayingOpponent, LichessPlayerAnalysis,
-    LichessSpectatorChat,
+    LichessGameStatusName, LichessGameSwissTour, LichessImportedGame, LichessJudgmentName,
+    LichessMoveJudgment, LichessNowPlaying, LichessNowPlayingGame, LichessNowPlayingOpponent,
+    LichessPlayerAnalysis, LichessSpectatorChat, LichessStreamedGame, LichessStreamedGameClock,
+    LichessStreamedGamePlayer, LichessStreamedGamePlayers,
 };
 
 /// Accessor for the Games API.

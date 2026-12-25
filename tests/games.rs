@@ -7,7 +7,7 @@
 
 use futures_util::StreamExt;
 use litchee::LichessClient;
-use litchee::api::gameplay::games::GameSort;
+use litchee::api::gameplay::games::{GameSort, LichessGameStatusName};
 use litchee::model::{GameExportOptions, LichessColor, LichessVariantKey};
 use wiremock::matchers::{
     body_string_contains, header, method, path, query_param, query_param_is_missing,
@@ -279,7 +279,8 @@ async fn stream_by_users_streams_games() {
         .and(query_param("withCurrentGames", "true"))
         .and(body_string_contains("alice,bob"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_string("{\"id\":\"u1\"}\n{\"id\":\"u2\"}\n"),
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/games_streamed_by_users.ndjson")),
         )
         .mount(&server)
         .await;
@@ -289,7 +290,9 @@ async fn stream_by_users_streams_games() {
         .await
         .unwrap();
     let games: Vec<_> = stream.collect().await;
-    assert_eq!(games.len(), 2);
+    let first = games[0].as_ref().unwrap();
+    assert_eq!(first.id, "KtXOM3E2");
+    assert_eq!(first.status_name, Some(LichessGameStatusName::Started));
 }
 
 #[tokio::test]
@@ -299,7 +302,8 @@ async fn stream_by_ids_streams_games() {
         .and(path("/api/stream/games/mystream"))
         .and(body_string_contains("a,b"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_string("{\"id\":\"a\"}\n{\"id\":\"b\"}\n"),
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/games_streamed_by_ids.ndjson")),
         )
         .mount(&server)
         .await;
@@ -309,7 +313,9 @@ async fn stream_by_ids_streams_games() {
         .await
         .unwrap();
     let games: Vec<_> = stream.collect().await;
-    assert_eq!(games.len(), 2);
+    let first = games[0].as_ref().unwrap();
+    assert_eq!(first.id, "KtXOM3E2");
+    assert_eq!(first.status_name, Some(LichessGameStatusName::Started));
 }
 
 #[tokio::test]
