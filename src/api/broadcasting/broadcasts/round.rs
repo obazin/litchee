@@ -27,7 +27,7 @@ struct RoundForm<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     slices: Option<&'a str>,
     #[serde(rename = "syncSource", skip_serializing_if = "Option::is_none")]
-    sync_source: Option<&'a str>,
+    sync_source: Option<BroadcastSyncSource>,
     #[serde(rename = "startsAt", skip_serializing_if = "Option::is_none")]
     starts_at: Option<i64>,
     #[serde(
@@ -40,7 +40,7 @@ struct RoundForm<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     period: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    status: Option<&'a str>,
+    status: Option<BroadcastRoundStatus>,
     #[serde(skip_serializing_if = "Option::is_none")]
     rated: Option<bool>,
 }
@@ -160,7 +160,7 @@ impl<'a> RoundRequest<'a> {
 
     /// Sets the sync source.
     #[must_use]
-    pub fn sync_source(mut self, source: &'a str) -> Self {
+    pub fn sync_source(mut self, source: BroadcastSyncSource) -> Self {
         self.form.sync_source = Some(source);
         self
     }
@@ -195,7 +195,7 @@ impl<'a> RoundRequest<'a> {
 
     /// Sets the round status.
     #[must_use]
-    pub fn status(mut self, status: &'a str) -> Self {
+    pub fn status(mut self, status: BroadcastRoundStatus) -> Self {
         self.form.status = Some(status);
         self
     }
@@ -258,4 +258,34 @@ impl<'a> RoundRequest<'a> {
         }
         pairs
     }
+}
+
+/// Where a round takes its games from.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum BroadcastSyncSource {
+    /// PGN pushed through the API.
+    Push,
+    /// A single source URL.
+    Url,
+    /// Several source URLs.
+    Urls,
+    /// Lichess games, by id.
+    Ids,
+    /// Lichess games, by players.
+    Users,
+}
+
+/// The status a round is set to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum BroadcastRoundStatus {
+    /// Not started yet.
+    New,
+    /// In progress.
+    Started,
+    /// Finished.
+    Finished,
 }

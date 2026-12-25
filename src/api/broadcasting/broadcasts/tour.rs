@@ -8,7 +8,7 @@ use crate::config::Host;
 use crate::error::Result;
 use crate::http;
 
-use super::LichessBroadcast;
+use super::{LichessBroadcast, LichessBroadcastTiebreak, LichessFideTimeControl};
 
 /// Form body for creating/editing a broadcast tournament (flat, non-`info`
 /// fields).
@@ -16,7 +16,7 @@ use super::LichessBroadcast;
 struct TourForm<'a> {
     name: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    visibility: Option<&'a str>,
+    visibility: Option<BroadcastVisibility>,
     #[serde(skip_serializing_if = "Option::is_none")]
     markdown: Option<&'a str>,
     #[serde(rename = "showScores", skip_serializing_if = "Option::is_none")]
@@ -41,7 +41,7 @@ pub struct BroadcastTourInfo<'a> {
     #[serde(rename = "info.tc", skip_serializing_if = "Option::is_none")]
     tc: Option<&'a str>,
     #[serde(rename = "info.fideTC", skip_serializing_if = "Option::is_none")]
-    fide_tc: Option<&'a str>,
+    fide_tc: Option<LichessFideTimeControl>,
     #[serde(rename = "info.timeZone", skip_serializing_if = "Option::is_none")]
     time_zone: Option<&'a str>,
     #[serde(rename = "info.location", skip_serializing_if = "Option::is_none")]
@@ -71,9 +71,9 @@ impl<'a> BroadcastTourInfo<'a> {
         self
     }
 
-    /// FIDE rating category (`standard`, `rapid`, or `blitz`).
+    /// FIDE rating category.
     #[must_use]
-    pub fn fide_tc(mut self, fide_tc: &'a str) -> Self {
+    pub fn fide_tc(mut self, fide_tc: LichessFideTimeControl) -> Self {
         self.fide_tc = Some(fide_tc);
         self
     }
@@ -171,23 +171,34 @@ impl<'a> BroadcastGrouping<'a> {
     }
 }
 
-/// Builder for creating or editing a broadcast tournament.
+/// The [`TourRequest`] target that creates a tournament.
 #[derive(Debug)]
-pub struct TourRequest<'a> {
+pub struct CreateTour;
+
+/// The [`TourRequest`] target that edits an existing tournament.
+#[derive(Debug)]
+pub struct EditTour<'a> {
+    pub(super) tournament_id: &'a str,
+}
+
+/// Builder for creating ([`CreateTour`]) or editing ([`EditTour`]) a broadcast
+/// tournament. Lichess returns the tournament only when creating it.
+#[derive(Debug)]
+pub struct TourRequest<'a, Target> {
     client: &'a LichessClient,
-    edit_id: Option<&'a str>,
+    target: Target,
     form: TourForm<'a>,
     info: BroadcastTourInfo<'a>,
-    tiebreaks: Vec<&'a str>,
+    tiebreaks: Vec<LichessBroadcastTiebreak>,
     grouping: BroadcastGrouping<'a>,
 }
 
-impl<'a> TourRequest<'a> {
+impl<'a, Target> TourRequest<'a, Target> {
     /// Creates the request builder.
-    pub(crate) fn new(client: &'a LichessClient, edit_id: Option<&'a str>, name: &'a str) -> Self {
+    pub(crate) fn new(client: &'a LichessClient, target: Target, name: &'a str) -> Self {
         Self {
             client,
-            edit_id,
+            target,
             form: TourForm {
                 name,
                 ..Default::default()
@@ -205,9 +216,9 @@ impl<'a> TourRequest<'a> {
         self
     }
 
-    /// Sets the visibility (`public`, `unlisted`, or `private`).
+    /// Sets who can see the broadcast.
     #[must_use]
-    pub fn visibility(mut self, visibility: &'a str) -> Self {
+    pub fn visibility(mut self, visibility: BroadcastVisibility) -> Self {
         self.form.visibility = Some(visibility);
         self
     }
@@ -261,10 +272,9 @@ impl<'a> TourRequest<'a> {
         self
     }
 
-    /// Sets the tiebreak ordering (extended tiebreak codes, e.g. `BH`, `AOB`;
-    /// up to 5).
+    /// Sets the tiebreak ordering (up to 5).
     #[must_use]
-    pub fn tiebreaks(mut self, tiebreaks: &[&'a str]) -> Self {
+    pub fn tiebreaks(mut self, tiebreaks: &[LichessBroadcastTiebreak]) -> Self {
         self.tiebreaks = tiebreaks.to_vec();
         self
     }
@@ -276,33 +286,58 @@ impl<'a> TourRequest<'a> {
         self
     }
 
-    /// Creates or updates the tournament.
-    pub async fn send(self) -> Result<LichessBroadcast> {
-        let path = match self.edit_id {
-            Some(id) => format!("/broadcast/{}/edit", http::segment(id)),
-            None => "/broadcast/new".to_owned(),
-        };
-        let extra_pairs = self.extra_pairs();
+    /// Builds the POST request for the form.
+    fn request(&self, path: &str) -> http::ApiRequest {
         let core = serde_urlencoded::to_string(&self.form).unwrap_or_default();
         let info = serde_urlencoded::to_string(&self.info).unwrap_or_default();
-        let extra = serde_urlencoded::to_string(&extra_pairs).unwrap_or_default();
-        let request = self
-            .client
-            .request(Method::POST, Host::Default, &path)
-            .form_body(http::join_form(&[core, info, extra]));
-        http::json(request, "LichessBroadcast").await
+        let tiebreaks = serde_urlencoded::to_string(self.tiebreak_pairs()).unwrap_or_default();
+        let mut pairs = Vec::new();
+        self.grouping.append_pairs(&mut pairs);
+        let grouping = serde_urlencoded::to_string(&pairs).unwrap_or_default();
+        self.client
+            .request(Method::POST, Host::Default, path)
+            .form_body(http::join_form(&[core, info, tiebreaks, grouping]))
     }
 
-    /// Builds the array/nested `tiebreaks[i]` + `grouping.*` form pairs, which
-    /// `serde_urlencoded` cannot express as struct fields.
-    fn extra_pairs(&self) -> Vec<(String, String)> {
-        let mut pairs = Vec::new();
-        for (index, code) in self.tiebreaks.iter().enumerate() {
-            pairs.push((format!("tiebreaks[{index}]"), (*code).to_owned()));
-        }
-        self.grouping.append_pairs(&mut pairs);
-        pairs
+    /// Builds the indexed `tiebreaks[i]` form pairs, which `serde_urlencoded`
+    /// cannot express as a struct field.
+    fn tiebreak_pairs(&self) -> Vec<(String, LichessBroadcastTiebreak)> {
+        let indexed = self.tiebreaks.iter().enumerate();
+        indexed
+            .map(|(index, code)| (format!("tiebreaks[{index}]"), *code))
+            .collect()
     }
+}
+
+impl TourRequest<'_, CreateTour> {
+    /// Creates the tournament.
+    pub async fn send(self) -> Result<LichessBroadcast> {
+        http::json(self.request("/broadcast/new"), "LichessBroadcast").await
+    }
+}
+
+impl TourRequest<'_, EditTour<'_>> {
+    /// Updates the tournament.
+    pub async fn send(self) -> Result<()> {
+        let path = format!(
+            "/broadcast/{}/edit",
+            http::segment(self.target.tournament_id)
+        );
+        http::ok(self.request(&path)).await
+    }
+}
+
+/// Who can see a broadcast.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum BroadcastVisibility {
+    /// Everyone.
+    Public,
+    /// Anyone with the link.
+    Unlisted,
+    /// Members only.
+    Private,
 }
 
 #[cfg(test)]
@@ -314,7 +349,7 @@ mod tests {
         let query = serde_urlencoded::to_string(
             BroadcastTourInfo::default()
                 .format("8-player RR")
-                .fide_tc("standard"),
+                .fide_tc(LichessFideTimeControl::Standard),
         )
         .unwrap();
         assert!(query.contains("info.format=8-player+RR"));

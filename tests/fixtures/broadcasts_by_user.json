@@ -1,0 +1,27 @@
+{
+  "currentPage": 1,
+  "maxPerPage": 24,
+  "currentPageResults": [
+    {
+      "tour": {
+        "id": "NF8u4dsL",
+        "name": "Bobby's Tournament",
+        "slug": "bobbys-tournament",
+        "info": {
+          "format": "5-round Swiss",
+          "location": "Chess Club"
+        },
+        "createdAt": 1796185167391,
+        "url": "https://lichess.org/broadcast/bobbys-tournament/NF8u4dsL",
+        "communityOwner": {
+          "name": "Bobby",
+          "id": "bobby"
+        }
+      }
+    }
+  ],
+  "previousPage": null,
+  "nextPage": null,
+  "nbResults": 1,
+  "nbPages": 1
+}

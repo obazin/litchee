@@ -1,0 +1,19 @@
+{
+  "name": "Player 1",
+  "fideId": 123,
+  "played": 0,
+  "rank": 1,
+  "games": [
+    {
+      "round": "SNOPNYlX",
+      "id": "ocFyBae8",
+      "opponent": {
+        "name": "Player 2",
+        "fideId": 456
+      },
+      "color": "white",
+      "fideTC": "standard",
+      "ongoing": true
+    }
+  ]
+}

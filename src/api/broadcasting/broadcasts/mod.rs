@@ -13,16 +13,31 @@ use crate::model::PgnExportOptions;
 
 mod model;
 mod round;
+mod standings;
 mod tour;
 
 pub use model::{
-    LichessBroadcast, LichessBroadcastGroup, LichessBroadcastGroupTour, LichessBroadcastMyRound,
-    LichessBroadcastPhoto, LichessBroadcastPlayerEntry, LichessBroadcastPushResult,
-    LichessBroadcastRoundInfo, LichessBroadcastRoundView, LichessBroadcastSearchPage,
-    LichessBroadcastTop, LichessBroadcastTour, LichessBroadcastWithFullGroup,
+    LichessBroadcast, LichessBroadcastCheck, LichessBroadcastCustomScoring, LichessBroadcastGame,
+    LichessBroadcastGamePlayer, LichessBroadcastGroup, LichessBroadcastGroupTour,
+    LichessBroadcastMyRound, LichessBroadcastPage, LichessBroadcastPhoto, LichessBroadcastPoints,
+    LichessBroadcastPreview, LichessBroadcastPushResult, LichessBroadcastPushedGame,
+    LichessBroadcastRoundInfo, LichessBroadcastRoundView, LichessBroadcastStudy,
+    LichessBroadcastStudyFeatures, LichessBroadcastTop, LichessBroadcastTour,
+    LichessBroadcastTourInfo, LichessBroadcastWithFullGroup, LichessFideTimeControl,
 };
-pub use round::{BroadcastCustomPoints, BroadcastCustomScoring, RoundRequest};
-pub use tour::{BroadcastGrouping, BroadcastTourInfo, TourRequest};
+pub use round::{
+    BroadcastCustomPoints, BroadcastCustomScoring, BroadcastRoundStatus, BroadcastSyncSource,
+    RoundRequest,
+};
+pub use standings::{
+    LichessBroadcastOpponent, LichessBroadcastPerformance, LichessBroadcastPlayerEntry,
+    LichessBroadcastPlayerFide, LichessBroadcastPlayerGame, LichessBroadcastPlayerTiebreak,
+    LichessBroadcastRatings, LichessBroadcastResult, LichessBroadcastTeamMatch,
+    LichessBroadcastTeamStanding, LichessBroadcastTiebreak,
+};
+pub use tour::{
+    BroadcastGrouping, BroadcastTourInfo, BroadcastVisibility, CreateTour, EditTour, TourRequest,
+};
 
 /// Accessor for the Broadcasts API.
 #[derive(Debug)]
@@ -70,15 +85,15 @@ impl<'a> BroadcastsApi<'a> {
     ///
     /// Requires an OAuth token with (at least) the
     /// [`study:read`](crate::api::auth::oauth::Scope::StudyRead) scope.
-    pub async fn search(&self, query: &str, page: u32) -> Result<LichessBroadcastSearchPage> {
+    pub async fn search(&self, query: &str, page: u32) -> Result<LichessBroadcastPage> {
         let request = self
             .client
             .request(Method::GET, Host::Default, "/api/broadcast/search")
             .query(&[("q", query), ("page", &page.to_string())]);
-        http::json(request, "LichessBroadcastSearchPage").await
+        http::json(request, "LichessBroadcastPage").await
     }
 
-    /// Streams broadcasts created by a user. `GET /api/broadcast/by/{username}`
+    /// Gets a page of the broadcasts created by a user. `GET /api/broadcast/by/{username}`
     ///
     /// `page` selects a page; `html` embeds rendered descriptions.
     ///
@@ -91,14 +106,14 @@ impl<'a> BroadcastsApi<'a> {
         username: &str,
         page: Option<u32>,
         html: Option<bool>,
-    ) -> Result<BoxStream<'static, Result<LichessBroadcast>>> {
+    ) -> Result<LichessBroadcastPage> {
         let path = format!("/api/broadcast/by/{}", http::segment(username));
         let request = self
             .client
             .request(Method::GET, Host::Default, &path)
             .query(&[("page", page)])
             .query(&[("html", html)]);
-        http::stream(request, self.client.max_line_bytes()).await
+        http::json(request, "LichessBroadcastPage").await
     }
 
     /// Streams the authenticated user's broadcast rounds.
@@ -298,7 +313,7 @@ impl<'a> BroadcastsApi<'a> {
     pub async fn team_standings(
         &self,
         tournament_id: &str,
-    ) -> Result<Vec<LichessBroadcastPlayerEntry>> {
+    ) -> Result<Vec<LichessBroadcastTeamStanding>> {
         let path = format!(
             "/broadcast/{}/teams/standings",
             http::segment(tournament_id)
@@ -309,14 +324,18 @@ impl<'a> BroadcastsApi<'a> {
 
     /// Starts building a new broadcast tournament. `POST /broadcast/new`
     #[must_use]
-    pub fn create_tour(&self, name: &'a str) -> TourRequest<'a> {
-        TourRequest::new(self.client, None, name)
+    pub fn create_tour(&self, name: &'a str) -> TourRequest<'a, CreateTour> {
+        TourRequest::new(self.client, CreateTour, name)
     }
 
     /// Starts editing a broadcast tournament. `POST /broadcast/{id}/edit`
     #[must_use]
-    pub fn update_tour(&self, tournament_id: &'a str, name: &'a str) -> TourRequest<'a> {
-        TourRequest::new(self.client, Some(tournament_id), name)
+    pub fn update_tour(
+        &self,
+        tournament_id: &'a str,
+        name: &'a str,
+    ) -> TourRequest<'a, EditTour<'a>> {
+        TourRequest::new(self.client, EditTour { tournament_id }, name)
     }
 
     /// Starts creating a round under a tournament. `POST /broadcast/{id}/new`

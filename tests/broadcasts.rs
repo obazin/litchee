@@ -9,6 +9,7 @@ use futures_util::StreamExt;
 use litchee::LichessClient;
 use litchee::api::broadcasting::broadcasts::{
     BroadcastCustomPoints, BroadcastCustomScoring, BroadcastGrouping, BroadcastTourInfo,
+    LichessBroadcastTiebreak, LichessFideTimeControl,
 };
 use litchee::model::PgnExportOptions;
 use wiremock::matchers::{body_string_contains, method, path, query_param};
@@ -152,7 +153,7 @@ async fn reset_round_posts_to_reset() {
 #[tokio::test]
 async fn top_returns_active_and_upcoming() {
     let server = MockServer::start().await;
-    let body = r#"{"active":[{"tour":{"id":"a","name":"A"},"rounds":[]}],"upcoming":[],"past":{}}"#;
+    let body = r#"{"active":[{"tour":{"id":"a","name":"A"},"rounds":[]}],"upcoming":[],"past":{"currentPage":1,"maxPerPage":20,"currentPageResults":[],"previousPage":null,"nextPage":null}}"#;
     Mock::given(method("GET"))
         .and(path("/api/broadcast/top"))
         .and(query_param("page", "1"))
@@ -228,7 +229,7 @@ async fn create_tour_posts_tiebreaks_and_grouping() {
     let tour = client(&server)
         .broadcasts()
         .create_tour("Grouped")
-        .tiebreaks(&["BH", "AOB"])
+        .tiebreaks(&[LichessBroadcastTiebreak::Bh, LichessBroadcastTiebreak::Aob])
         .grouping(
             BroadcastGrouping::default()
                 .name("Olympiad")
@@ -246,7 +247,10 @@ async fn push_pgn_posts_body() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/api/broadcast/round/r1/push"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"games":[]}"#))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/broadcast_push.json")),
+        )
         .mount(&server)
         .await;
     let result = client(&server)
@@ -254,7 +258,8 @@ async fn push_pgn_posts_body() {
         .push_pgn("r1", "1. e4 *")
         .await
         .unwrap();
-    assert!(result.data.contains_key("games"));
+    assert_eq!(result.games[0].moves, Some(2));
+    assert_eq!(result.games[0].tags["White"], "Player 1");
 }
 
 #[tokio::test]
@@ -268,15 +273,11 @@ async fn players_returns_entries() {
         .mount(&server)
         .await;
     let players = client(&server).broadcasts().players("t1").await.unwrap();
-    assert_eq!(players[0].name.as_deref(), Some("Carlsen"));
+    assert_eq!(players[0].name, "Carlsen");
 }
 
 #[tokio::test]
 async fn players_capture_performance_ratings() {
-    // Since API spec v2.0.183, `performances` is a map of FIDE time control
-    // to `{ rating, isUncertain }` (previously bare integers). The field is
-    // preserved verbatim in the entry's catch-all map, so the nested shape
-    // must round-trip intact.
     let server = MockServer::start().await;
     let body = concat!(
         r#"[{"name":"Carlsen","performances":{"#,
@@ -290,105 +291,76 @@ async fn players_capture_performance_ratings() {
         .await;
 
     let players = client(&server).broadcasts().players("t1").await.unwrap();
-    let performances = players[0]
-        .other
-        .get("performances")
-        .expect("performances field is captured");
-    let standard = performances.get("standard").expect("standard entry");
-    assert_eq!(
-        standard.get("rating").and_then(serde_json::Value::as_i64),
-        Some(2850),
-    );
-    assert_eq!(
-        standard
-            .get("isUncertain")
-            .and_then(serde_json::Value::as_bool),
-        Some(false),
-    );
-    let blitz = performances.get("blitz").expect("blitz entry");
-    assert_eq!(
-        blitz.get("rating").and_then(serde_json::Value::as_i64),
-        Some(2900),
-    );
-    assert_eq!(
-        blitz
-            .get("isUncertain")
-            .and_then(serde_json::Value::as_bool),
-        Some(true),
-    );
+    let performances = players[0].performances.as_ref().unwrap();
+    let standard = &performances[&LichessFideTimeControl::Standard];
+    assert_eq!((standard.rating, standard.is_uncertain), (2850, false));
+    let blitz = &performances[&LichessFideTimeControl::Blitz];
+    assert_eq!((blitz.rating, blitz.is_uncertain), (2900, true));
 }
 
 #[tokio::test]
-async fn by_user_streams_broadcasts() {
+async fn by_user_returns_a_page() {
     let server = MockServer::start().await;
-    let body = concat!(
-        r#"{"tour":{"id":"a","name":"One"},"rounds":[]}"#,
-        "\n",
-        r#"{"tour":{"id":"b","name":"Two"},"rounds":[]}"#,
-        "\n",
-    );
     Mock::given(method("GET"))
         .and(path("/api/broadcast/by/thibault"))
         .and(query_param("page", "2"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/broadcasts_by_user.json")),
+        )
         .mount(&server)
         .await;
-
-    let stream = client(&server)
+    let page = client(&server)
         .broadcasts()
         .by_user("thibault", Some(2), None)
         .await
         .unwrap();
-    let broadcasts: Vec<_> = stream.collect().await;
-
-    assert_eq!(broadcasts.len(), 2);
-    assert_eq!(broadcasts[1].as_ref().unwrap().tour.id, "b");
+    assert_eq!(page.current_page_results[0].tour.id, "NF8u4dsL");
 }
 
 #[tokio::test]
 async fn my_rounds_streams_rounds() {
     let server = MockServer::start().await;
-    let body = concat!(
-        r#"{"round":{"id":"r1","name":"R1"}}"#,
-        "\n",
-        r#"{"round":{"id":"r2","name":"R2"}}"#,
-        "\n",
-    );
     Mock::given(method("GET"))
         .and(path("/api/broadcast/my-rounds"))
         .and(query_param("nb", "5"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/broadcast_my_rounds.ndjson")),
+        )
         .mount(&server)
         .await;
-
     let stream = client(&server)
         .broadcasts()
         .my_rounds(Some(5))
         .await
         .unwrap();
     let rounds: Vec<_> = stream.collect().await;
-
-    assert_eq!(rounds.len(), 2);
-    assert!(rounds[0].as_ref().unwrap().data.contains_key("round"));
+    let first = rounds[0].as_ref().unwrap();
+    assert_eq!(first.round.id, "SNOPNYlX");
+    assert_eq!(first.study.writeable, Some(true));
 }
 
 #[tokio::test]
 async fn round_returns_round_view() {
     let server = MockServer::start().await;
-    let body = r#"{"tour":{"id":"abc","name":"World Champ"},"round":{"id":"r1"},"games":[]}"#;
     Mock::given(method("GET"))
         .and(path("/api/broadcast/wc/round-1/r1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/broadcast_round.json")),
+        )
         .mount(&server)
         .await;
-
     let view = client(&server)
         .broadcasts()
         .round("wc", "round-1", "r1")
         .await
         .unwrap();
-
-    assert_eq!(view.tour.unwrap().id, "abc");
+    assert_eq!(view.round.id, "ZpRw34eP");
+    let scoring = view.round.custom_scoring.unwrap();
+    assert!((scoring.black.draw - 0.5).abs() < f64::EPSILON);
+    assert_ne!(view.games.len(), 0);
 }
 
 #[tokio::test]
@@ -470,18 +442,18 @@ async fn player_returns_a_single_entry() {
     Mock::given(method("GET"))
         .and(path("/broadcast/t1/players/p1"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_string(r#"{"name":"Carlsen","fideId":1503014}"#),
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/broadcast_player.json")),
         )
         .mount(&server)
         .await;
-
     let player = client(&server)
         .broadcasts()
         .player("t1", "p1")
         .await
         .unwrap();
-
-    assert_eq!(player.name.as_deref(), Some("Carlsen"));
+    assert_eq!(player.name, "Player 1");
+    assert_eq!(player.games[0].opponent.name, "Player 2");
 }
 
 #[tokio::test]
@@ -489,44 +461,44 @@ async fn team_standings_returns_entries() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/broadcast/t1/teams/standings"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(r#"[{"name":"Team A"}]"#))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/broadcast_team_standings.json")),
+        )
         .mount(&server)
         .await;
-
     let standings = client(&server)
         .broadcasts()
         .team_standings("t1")
         .await
         .unwrap();
-
-    assert_eq!(standings[0].name.as_deref(), Some("Team A"));
+    assert_eq!(standings[0].name, "SC Viernheim");
+    assert_eq!(standings[0].matches[0].opponent, "SF Berlin");
+    assert_ne!(standings[0].players.len(), 0);
 }
 
 #[tokio::test]
 async fn update_tour_posts_to_edit() {
     let server = MockServer::start().await;
-    let body = r#"{"tour":{"id":"t1","name":"Renamed"},"rounds":[]}"#;
     Mock::given(method("POST"))
         .and(path("/broadcast/t1/edit"))
         .and(body_string_contains("name=Renamed"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(body))
+        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"ok":true}"#))
         .mount(&server)
         .await;
 
-    let tour = client(&server)
+    client(&server)
         .broadcasts()
         .update_tour("t1", "Renamed")
         .send()
         .await
         .unwrap();
-
-    assert_eq!(tour.tour.name, "Renamed");
 }
 
 #[tokio::test]
 async fn create_round_posts_to_new() {
     let server = MockServer::start().await;
-    let body = r#"{"round":{"id":"r1"},"games":[]}"#;
+    let body = r#"{"round":{"id":"r1","name":"Round 1","slug":"round-1","createdAt":1,"url":"u"},"tour":{"id":"abc","name":"World Champ","slug":"wc","createdAt":1,"url":"u"}}"#;
     Mock::given(method("POST"))
         .and(path("/broadcast/t1/new"))
         .and(body_string_contains("name=Round+1"))
@@ -541,13 +513,13 @@ async fn create_round_posts_to_new() {
         .await
         .unwrap();
 
-    assert!(view.round.is_some());
+    assert_eq!(view.round.id, "r1");
 }
 
 #[tokio::test]
 async fn create_round_posts_sync_and_scoring_fields() {
     let server = MockServer::start().await;
-    let body = r#"{"round":{"id":"r1"},"games":[]}"#;
+    let body = r#"{"round":{"id":"r1","name":"Round 1","slug":"round-1","createdAt":1,"url":"u"},"tour":{"id":"abc","name":"World Champ","slug":"wc","createdAt":1,"url":"u"}}"#;
     Mock::given(method("POST"))
         .and(path("/broadcast/t1/new"))
         .and(body_string_contains("syncUrl=https"))
@@ -586,13 +558,13 @@ async fn create_round_posts_sync_and_scoring_fields() {
         .await
         .unwrap();
 
-    assert!(view.round.is_some());
+    assert_eq!(view.round.id, "r1");
 }
 
 #[tokio::test]
 async fn update_round_sends_patch_query() {
     let server = MockServer::start().await;
-    let body = r#"{"round":{"id":"r1"},"games":[]}"#;
+    let body = r#"{"round":{"id":"r1","name":"Round 1","slug":"round-1","createdAt":1,"url":"u"},"tour":{"id":"abc","name":"World Champ","slug":"wc","createdAt":1,"url":"u"}}"#;
     Mock::given(method("POST"))
         .and(path("/broadcast/round/r1/edit"))
         .and(query_param("patch", "true"))
@@ -610,13 +582,13 @@ async fn update_round_sends_patch_query() {
         .await
         .unwrap();
 
-    assert!(view.round.is_some());
+    assert_eq!(view.round.id, "r1");
 }
 
 #[tokio::test]
 async fn update_round_posts_to_edit() {
     let server = MockServer::start().await;
-    let body = r#"{"round":{"id":"r1"},"games":[]}"#;
+    let body = r#"{"round":{"id":"r1","name":"Round 1","slug":"round-1","createdAt":1,"url":"u"},"tour":{"id":"abc","name":"World Champ","slug":"wc","createdAt":1,"url":"u"}}"#;
     Mock::given(method("POST"))
         .and(path("/broadcast/round/r1/edit"))
         .and(body_string_contains("name=Renamed+Round"))
@@ -631,5 +603,5 @@ async fn update_round_posts_to_edit() {
         .await
         .unwrap();
 
-    assert!(view.round.is_some());
+    assert_eq!(view.round.id, "r1");
 }
