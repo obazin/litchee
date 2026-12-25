@@ -105,11 +105,15 @@ pub struct LichessCount {
 
 /// How long a user has spent playing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct LichessPlayTime {
     /// Total seconds spent playing.
     pub total: u64,
     /// Seconds spent featured on Lichess TV.
     pub tv: u64,
+    /// Seconds spent playing against humans.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub human: Option<u64>,
 }
 
 /// A single streaming-platform channel link.

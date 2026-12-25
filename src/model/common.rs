@@ -112,6 +112,97 @@ pub struct LichessOk {
     pub ok: bool,
 }
 
+/// A rated category: a speed for standard chess, or a variant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub enum LichessPerfType {
+    /// Ultra-bullet.
+    UltraBullet,
+    /// Bullet.
+    Bullet,
+    /// Blitz.
+    Blitz,
+    /// Rapid.
+    Rapid,
+    /// Classical.
+    Classical,
+    /// Correspondence.
+    Correspondence,
+    /// Chess960.
+    Chess960,
+    /// Crazyhouse.
+    Crazyhouse,
+    /// Antichess.
+    Antichess,
+    /// Atomic.
+    Atomic,
+    /// Horde.
+    Horde,
+    /// King of the Hill.
+    KingOfTheHill,
+    /// Racing Kings.
+    RacingKings,
+    /// Three-check.
+    ThreeCheck,
+}
+
+impl LichessPerfType {
+    /// The wire representation, e.g. `"ultraBullet"`.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::UltraBullet => "ultraBullet",
+            Self::Bullet => "bullet",
+            Self::Blitz => "blitz",
+            Self::Rapid => "rapid",
+            Self::Classical => "classical",
+            Self::Correspondence => "correspondence",
+            Self::Chess960 => "chess960",
+            Self::Crazyhouse => "crazyhouse",
+            Self::Antichess => "antichess",
+            Self::Atomic => "atomic",
+            Self::Horde => "horde",
+            Self::KingOfTheHill => "kingOfTheHill",
+            Self::RacingKings => "racingKings",
+            Self::ThreeCheck => "threeCheck",
+        }
+    }
+}
+
+/// How a game was created.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum LichessGameSource {
+    /// The lobby.
+    Lobby,
+    /// A challenge between players.
+    Friend,
+    /// A game against the computer.
+    Ai,
+    /// Created through the API.
+    Api,
+    /// An arena tournament (legacy key).
+    Tournament,
+    /// A custom position.
+    Position,
+    /// An imported game.
+    Import,
+    /// A game imported while being played.
+    ImportLive,
+    /// A simultaneous exhibition.
+    Simul,
+    /// A broadcast.
+    Relay,
+    /// A lobby pool.
+    Pool,
+    /// An arena tournament.
+    Arena,
+    /// A swiss tournament.
+    Swiss,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -142,5 +233,49 @@ mod tests {
             serde_json::from_str::<LichessVariantKey>("\"chess960\"").unwrap(),
             LichessVariantKey::Chess960
         );
+    }
+
+    #[test]
+    fn perf_type_wire_names_match_serde() {
+        for perf in [
+            LichessPerfType::UltraBullet,
+            LichessPerfType::Bullet,
+            LichessPerfType::Blitz,
+            LichessPerfType::Rapid,
+            LichessPerfType::Classical,
+            LichessPerfType::Correspondence,
+            LichessPerfType::Chess960,
+            LichessPerfType::Crazyhouse,
+            LichessPerfType::Antichess,
+            LichessPerfType::Atomic,
+            LichessPerfType::Horde,
+            LichessPerfType::KingOfTheHill,
+            LichessPerfType::RacingKings,
+            LichessPerfType::ThreeCheck,
+        ] {
+            assert_eq!(serde_json::to_value(perf).unwrap(), perf.as_str());
+        }
+    }
+
+    #[test]
+    fn speed_wire_names_round_trip() {
+        for speed in [
+            LichessSpeed::UltraBullet,
+            LichessSpeed::Bullet,
+            LichessSpeed::Blitz,
+            LichessSpeed::Rapid,
+            LichessSpeed::Classical,
+            LichessSpeed::Correspondence,
+        ] {
+            assert_eq!(serde_json::to_value(speed).unwrap(), speed.as_str());
+            assert_eq!(LichessSpeed::parse(speed.as_str()), Some(speed));
+        }
+        assert_eq!(LichessSpeed::parse("hyper"), None);
+    }
+
+    #[test]
+    fn game_source_uses_lowercase() {
+        let source: LichessGameSource = serde_json::from_str("\"importlive\"").unwrap();
+        assert_eq!(source, LichessGameSource::ImportLive);
     }
 }
