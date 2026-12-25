@@ -9,13 +9,17 @@ use reqwest::Method;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::api::gameplay::challenges::LichessChallenge;
-use crate::api::gameplay::games::{LichessGameChatMessage, LichessGameStatusName};
+use crate::api::gameplay::challenges::{LichessChallenge, LichessChallengeColor};
+use crate::api::gameplay::games::{
+    LichessGameChatMessage, LichessGameStatus, LichessGameStatusName,
+};
 use crate::client::LichessClient;
 use crate::config::Host;
 use crate::error::Result;
 use crate::http;
-use crate::model::{LichessColor, LichessSpeed, LichessTitle, LichessVariantKey};
+use crate::model::{
+    LichessColor, LichessGameSource, LichessSpeed, LichessTitle, LichessVariantKey,
+};
 // Kept reachable at its historical path now that the type lives in the shared model.
 pub use crate::model::LichessVariantInfo;
 
@@ -183,7 +187,7 @@ struct SeekForm<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     variant: Option<LichessVariantKey>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    color: Option<&'a str>,
+    color: Option<LichessChallengeColor>,
     #[serde(rename = "ratingRange", skip_serializing_if = "Option::is_none")]
     rating_range: Option<&'a str>,
 }
@@ -233,9 +237,9 @@ impl<'a> SeekRequest<'a> {
         self
     }
 
-    /// Sets the color to play (`"white"`, `"black"`, or `"random"`).
+    /// Sets the color to play.
     #[must_use]
-    pub fn color(mut self, color: &'a str) -> Self {
+    pub fn color(mut self, color: LichessChallengeColor) -> Self {
         self.form.color = Some(color);
         self
     }
@@ -247,8 +251,9 @@ impl<'a> SeekRequest<'a> {
         self
     }
 
-    /// Sends the seek, returning a stream to hold open.
-    pub async fn send(self) -> Result<BoxStream<'static, Result<Value>>> {
+    /// Sends the seek, returning a stream to hold open: closing it cancels a
+    /// real-time seek. Only a correspondence seek yields an item, its id.
+    pub async fn send(self) -> Result<BoxStream<'static, Result<LichessSeek>>> {
         let request = self
             .client
             .request(Method::POST, Host::Default, "/api/board/seek")
@@ -407,6 +412,12 @@ pub struct LichessGameFull {
     /// The arena tournament id, if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tournament_id: Option<String>,
+    /// The speed category.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speed: Option<LichessSpeed>,
+    /// Perf display info.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub perf: Option<LichessGameEventPerf>,
 }
 
 /// A chat message in a game stream.
@@ -498,6 +509,56 @@ mod tests {
     }
 }
 
+/// A correspondence seek. `POST /api/board/seek`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessSeek {
+    /// The seek id.
+    pub id: String,
+}
+
+/// The opponent in a game referenced by an incoming event.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct LichessGameEventOpponent {
+    /// The opponent's id (absent for the AI).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    /// The opponent's display name.
+    pub username: String,
+    /// The opponent's rating.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rating: Option<u32>,
+    /// The opponent's rating change, once finished.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rating_diff: Option<i32>,
+    /// The AI level, for computer opponents.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ai: Option<u32>,
+}
+
+/// Which APIs a game can be played with.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessGameCompat {
+    /// Whether the Bot API can play it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bot: Option<bool>,
+    /// Whether the Board API can play it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub board: Option<bool>,
+}
+
+/// Display info for a game's perf.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LichessGameEventPerf {
+    /// The perf name.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
 /// Summary info about a game referenced by an incoming event.
 ///
 /// Typed common fields plus a lossless `other` map.
@@ -525,13 +586,49 @@ pub struct LichessGameEventInfo {
     pub last_move: Option<String>,
     /// The game source.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub source: Option<String>,
+    pub source: Option<LichessGameSource>,
     /// The speed category.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speed: Option<LichessSpeed>,
     /// Whether it is the user's turn.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub is_my_turn: Option<bool>,
+    /// The game status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<LichessGameStatus>,
+    /// The variant.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant: Option<LichessVariantInfo>,
+    /// The perf key.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub perf: Option<String>,
+    /// Whether the game is rated.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rated: Option<bool>,
+    /// The authenticated user's rating.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rating: Option<u32>,
+    /// The authenticated user's rating change, once finished.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rating_diff: Option<i32>,
+    /// Whether the user has moved.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub has_moved: Option<bool>,
+    /// The opponent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub opponent: Option<LichessGameEventOpponent>,
+    /// Seconds left on the user's clock.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seconds_left: Option<i64>,
+    /// The winner's color, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub winner: Option<LichessColor>,
+    /// Which APIs can play the game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compat: Option<LichessGameCompat>,
+    /// The arena tournament id, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tournament_id: Option<String>,
     /// Any other fields.
     #[serde(flatten)]
     pub other: HashMap<String, Value>,
@@ -559,6 +656,9 @@ pub enum LichessIncomingEvent {
     Challenge {
         /// The challenge (boxed: much larger than the other variants).
         challenge: Box<LichessChallenge>,
+        /// Which APIs can play the game, if accepted.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        compat: Option<LichessGameCompat>,
     },
     /// A challenge was canceled.
     #[serde(rename = "challengeCanceled")]
