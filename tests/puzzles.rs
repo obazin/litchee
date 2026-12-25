@@ -7,6 +7,7 @@
 
 use futures_util::StreamExt;
 use litchee::LichessClient;
+use litchee::api::training::puzzles::PuzzleDifficulty;
 use litchee::model::LichessColor;
 use wiremock::matchers::{method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -66,7 +67,7 @@ async fn next_sends_angle_and_difficulty() {
 
     let pg = client(&server)
         .puzzles()
-        .next(Some("mateIn2"), Some("harder"), None)
+        .next(Some("mateIn2"), Some(PuzzleDifficulty::Harder), None)
         .await
         .unwrap();
 
@@ -115,7 +116,12 @@ async fn batch_returns_puzzles() {
         .await;
     let batch = client(&server)
         .puzzles()
-        .batch("mix", 5, Some("hardest"), Some(LichessColor::White))
+        .batch(
+            "mix",
+            5,
+            Some(PuzzleDifficulty::Hardest),
+            Some(LichessColor::White),
+        )
         .await
         .unwrap();
     assert_eq!(batch.puzzles.len(), 1);
@@ -126,7 +132,9 @@ async fn racer_get_and_create() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/api/racer/r1"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"id":"r1","url":"u"}"#))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/puzzle_race.json")),
+        )
         .mount(&server)
         .await;
     Mock::given(method("POST"))
@@ -134,10 +142,9 @@ async fn racer_get_and_create() {
         .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"id":"r2","url":"u2"}"#))
         .mount(&server)
         .await;
-    assert_eq!(
-        client(&server).puzzles().racer("r1").await.unwrap().id,
-        "r1"
-    );
+    let results = client(&server).puzzles().racer("r1").await.unwrap();
+    assert_eq!(results.id, "nkEw7");
+    assert_eq!(results.players[0].score, 62);
     assert_eq!(
         client(&server).puzzles().create_racer().await.unwrap().id,
         "r2"
@@ -151,7 +158,8 @@ async fn dashboard_and_storm() {
     Mock::given(method("GET"))
         .and(path("/api/puzzle/dashboard/30"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_string(r#"{"days":30,"global":{},"themes":{}}"#),
+            ResponseTemplate::new(200)
+                .set_body_string(include_str!("fixtures/puzzle_dashboard.json")),
         )
         .mount(&server)
         .await;
@@ -161,7 +169,8 @@ async fn dashboard_and_storm() {
         .mount(&server)
         .await;
     let dash = client(&server).puzzles().dashboard(30).await.unwrap();
-    assert_eq!(dash.days, Some(30));
+    assert_eq!((dash.days, dash.global.nb), (30, 2184));
+    assert_eq!(dash.themes["middlegame"].results.first_wins, 637);
     let sols = [LichessPuzzleSolution::new("p1", true)];
     let batch = client(&server)
         .puzzles()
@@ -204,8 +213,7 @@ async fn replay_returns_session() {
     Mock::given(method("GET"))
         .and(path("/api/puzzle/replay/30/mateIn1"))
         .respond_with(
-            ResponseTemplate::new(200)
-                .set_body_string(r#"{"angle":{"key":"mateIn1"},"replay":{"days":30}}"#),
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/puzzle_replay.json")),
         )
         .mount(&server)
         .await;
@@ -216,7 +224,8 @@ async fn replay_returns_session() {
         .await
         .unwrap();
 
-    assert!(replay.replay.is_some());
+    assert_eq!((replay.replay.days, replay.replay.nb), (90, 1092));
+    assert_ne!(replay.angle.name, "");
 }
 
 #[tokio::test]
@@ -226,7 +235,7 @@ async fn storm_dashboard_returns_scores() {
         .and(path("/api/storm/dashboard/maia"))
         .and(query_param("days", "30"))
         .respond_with(
-            ResponseTemplate::new(200).set_body_string(r#"{"high":{"allTime":50},"days":[]}"#),
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/puzzle_storm.json")),
         )
         .mount(&server)
         .await;
@@ -237,5 +246,6 @@ async fn storm_dashboard_returns_scores() {
         .await
         .unwrap();
 
-    assert!(dash.high.is_some());
+    assert_eq!(dash.high.all_time, 33);
+    assert_eq!(dash.days[0].id, "2025/2/8");
 }
