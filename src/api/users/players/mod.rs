@@ -502,55 +502,6 @@ pub struct LichessPlayingGame {
     pub variant: Option<LichessVariantKey>,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn user_query_serializes_toggles() {
-        assert_eq!(
-            serde_urlencoded::to_string(UserQuery::default().trophies(true).fide_id(false))
-                .unwrap(),
-            "trophies=true&fideId=false"
-        );
-        assert_eq!(
-            serde_urlencoded::to_string(UserQuery::default()).unwrap(),
-            ""
-        );
-    }
-
-    #[test]
-    fn autocomplete_query_serializes_filters() {
-        let query = AutocompleteQuery {
-            term: "bobb",
-            names: Some(true),
-            team: Some("coders"),
-            ..Default::default()
-        };
-        let encoded = serde_urlencoded::to_string(&query).unwrap();
-        assert_eq!(encoded, "term=bobb&names=true&team=coders");
-    }
-
-    #[test]
-    fn parses_user_status_flags() {
-        let json = r#"{"id":"bobby","name":"Bobby","online":true,"playing":false}"#;
-        let status: LichessUserStatus = serde_json::from_str(json).unwrap();
-        assert_eq!(status.user.id, "bobby");
-        assert_eq!(status.online, Some(true));
-        assert_eq!(status.playing, Some(LichessPlaying::Flag(false)));
-        assert_eq!(status.streaming, None);
-    }
-
-    #[test]
-    fn parses_crosstable_scores() {
-        let json = r#"{"users":{"neio":201.5,"thibault":144.5},"nbGames":346}"#;
-        let crosstable: LichessCrosstable = serde_json::from_str(json).unwrap();
-        assert_eq!(crosstable.nb_games, 346);
-        assert_eq!(crosstable.users.get("neio"), Some(&201.5));
-        assert!(crosstable.matchup.is_none());
-    }
-}
-
 /// An entry in a user's rating history for one perf.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -707,5 +658,54 @@ mod added_tests {
         let board: LichessLeaderboard = serde_json::from_str(json).unwrap();
         assert_eq!(board.users[0].perfs["bullet"].rating, 2900);
         assert_eq!(board.users[0].title, Some(LichessTitle::Gm));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn user_query_serializes_toggles() {
+        assert_eq!(
+            serde_urlencoded::to_string(UserQuery::default().trophies(true).fide_id(false))
+                .unwrap(),
+            "trophies=true&fideId=false"
+        );
+        assert_eq!(
+            serde_urlencoded::to_string(UserQuery::default()).unwrap(),
+            ""
+        );
+    }
+
+    #[test]
+    fn autocomplete_query_serializes_filters() {
+        let query = AutocompleteQuery {
+            term: "bobb",
+            names: Some(true),
+            team: Some("coders"),
+            ..Default::default()
+        };
+        let encoded = serde_urlencoded::to_string(&query).unwrap();
+        assert_eq!(encoded, "term=bobb&names=true&team=coders");
+    }
+
+    #[test]
+    fn parses_user_status_flags() {
+        let json = r#"{"id":"bobby","name":"Bobby","online":true,"playing":false}"#;
+        let status: LichessUserStatus = serde_json::from_str(json).unwrap();
+        assert_eq!(status.user.id, "bobby");
+        assert_eq!(status.online, Some(true));
+        assert_eq!(status.playing, Some(LichessPlaying::Flag(false)));
+        assert_eq!(status.streaming, None);
+    }
+
+    #[test]
+    fn parses_crosstable_scores() {
+        let json = r#"{"users":{"neio":201.5,"thibault":144.5},"nbGames":346}"#;
+        let crosstable: LichessCrosstable = serde_json::from_str(json).unwrap();
+        assert_eq!(crosstable.nb_games, 346);
+        assert_eq!(crosstable.users.get("neio"), Some(&201.5));
+        assert!(crosstable.matchup.is_none());
     }
 }

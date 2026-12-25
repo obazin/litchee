@@ -465,50 +465,6 @@ pub enum LichessBoardEvent {
     OpponentGone(LichessOpponentGone),
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parses_game_full_with_nested_state() {
-        let json = r#"{"type":"gameFull","id":"g","rated":false,
-            "white":{"id":"a","name":"A","rating":1700,"ratingDiff":8},
-            "black":{"id":"b","name":"B","rating":1600,"ratingDiff":-8},
-            "initialFen":"startpos",
-            "state":{"type":"gameState","moves":"e2e4","wtime":900000,"btime":900000,
-                     "winc":0,"binc":0,"status":"started"}}"#;
-        let event: LichessBoardEvent = serde_json::from_str(json).unwrap();
-        match event {
-            LichessBoardEvent::GameFull(full) => {
-                assert_eq!(full.id, "g");
-                assert_eq!(full.state.moves, "e2e4");
-                assert_eq!(full.white.unwrap().rating_diff, Some(8));
-                assert_eq!(full.black.unwrap().rating_diff, Some(-8));
-            }
-            other => panic!("expected gameFull, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn parses_game_state_and_chat_events() {
-        let state: LichessBoardEvent = serde_json::from_str(
-            r#"{"type":"gameState","moves":"e2e4 e7e5","wtime":1,"btime":2,
-                "winc":0,"binc":0,"status":"started"}"#,
-        )
-        .unwrap();
-        assert!(matches!(state, LichessBoardEvent::GameState(_)));
-
-        let chat: LichessBoardEvent = serde_json::from_str(
-            r#"{"type":"chatLine","room":"player","username":"a","text":"hi"}"#,
-        )
-        .unwrap();
-        match chat {
-            LichessBoardEvent::ChatLine(line) => assert_eq!(line.room, LichessChatRoom::Player),
-            other => panic!("expected chatLine, got {other:?}"),
-        }
-    }
-}
-
 /// A correspondence seek. `POST /api/board/seek`
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[non_exhaustive]
@@ -695,5 +651,49 @@ mod incoming_tests {
         let json = r#"{"type":"challenge","challenge":{"id":"c","url":"u","status":"created"}}"#;
         let event: LichessIncomingEvent = serde_json::from_str(json).unwrap();
         assert!(matches!(event, LichessIncomingEvent::Challenge { .. }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_game_full_with_nested_state() {
+        let json = r#"{"type":"gameFull","id":"g","rated":false,
+            "white":{"id":"a","name":"A","rating":1700,"ratingDiff":8},
+            "black":{"id":"b","name":"B","rating":1600,"ratingDiff":-8},
+            "initialFen":"startpos",
+            "state":{"type":"gameState","moves":"e2e4","wtime":900000,"btime":900000,
+                     "winc":0,"binc":0,"status":"started"}}"#;
+        let event: LichessBoardEvent = serde_json::from_str(json).unwrap();
+        match event {
+            LichessBoardEvent::GameFull(full) => {
+                assert_eq!(full.id, "g");
+                assert_eq!(full.state.moves, "e2e4");
+                assert_eq!(full.white.unwrap().rating_diff, Some(8));
+                assert_eq!(full.black.unwrap().rating_diff, Some(-8));
+            }
+            other => panic!("expected gameFull, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn parses_game_state_and_chat_events() {
+        let state: LichessBoardEvent = serde_json::from_str(
+            r#"{"type":"gameState","moves":"e2e4 e7e5","wtime":1,"btime":2,
+                "winc":0,"binc":0,"status":"started"}"#,
+        )
+        .unwrap();
+        assert!(matches!(state, LichessBoardEvent::GameState(_)));
+
+        let chat: LichessBoardEvent = serde_json::from_str(
+            r#"{"type":"chatLine","room":"player","username":"a","text":"hi"}"#,
+        )
+        .unwrap();
+        match chat {
+            LichessBoardEvent::ChatLine(line) => assert_eq!(line.room, LichessChatRoom::Player),
+            other => panic!("expected chatLine, got {other:?}"),
+        }
     }
 }

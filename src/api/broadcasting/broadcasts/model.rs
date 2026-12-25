@@ -84,7 +84,10 @@ pub struct LichessBroadcastRoundInfo {
     ///
     /// **Deprecated** upstream (Lichess API): rely on
     /// [`finished_at`](Self::finished_at) being set instead of this flag.
-    #[deprecated(note = "deprecated by the Lichess API; use `finished_at` instead")]
+    #[deprecated(
+        since = "0.1.9",
+        note = "deprecated by the Lichess API; use `finished_at` instead"
+    )]
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub finished: Option<bool>,
     /// Whether the round starts once the previous one finishes.

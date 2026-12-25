@@ -120,6 +120,7 @@ impl LichessExplorerMode {
 /// The former name of [`LichessExplorerMode`], kept so code written against
 /// it still compiles.
 #[deprecated(
+    since = "0.2.6",
     note = "renamed to `LichessExplorerMode`: every type decoded from the API carries the `Lichess` prefix"
 )]
 pub type ExplorerMode = LichessExplorerMode;
