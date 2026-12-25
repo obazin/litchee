@@ -3,11 +3,11 @@
 A practical playbook for locking down and documenting `litchee`'s public API,
 tailored to the current crate. Ordered roughly the way it should be done.
 
-> Tooling note: this project gets its toolchain from the Nix dev shell in `flake.nix`, which consumes the shared **`obazin/rust-projects`** flake. The pin (the latest stable Rust, currently **1.99.0**, matching the MSRV and README) lives there rather than in a `rust-toolchain.toml` of our own, so bumping Rust is one commit in that repo for the whole estate. Add project-specific tools to the `extra` list in `flake.nix` — **not** `cargo install`. Anything in the pinned nixpkgs is reachable as `lib.pkgs.<tool>`.
+> Tooling note: this project gets its toolchain from the Nix dev shell in `flake.nix`, which consumes the shared **`obazin/rust-projects`** flake. The pin (the latest stable Rust, currently **1.101.0**, matching the MSRV and README) lives there rather than in a `rust-toolchain.toml` of our own, so bumping Rust is one commit in that repo for the whole estate. Add project-specific tools to the `extra` list in `flake.nix` — **not** `cargo install`. Anything in the pinned nixpkgs is reachable as `lib.pkgs.<tool>`.
 >
 > Nightly requirement for the API tooling (verified 2026-06-15): both
 > `cargo public-api` and `cargo-semver-checks` consume **rustdoc JSON**, which is
-> a **nightly-only** feature. The default shell pins *stable* (now 1.99.0),
+> a **nightly-only** feature. The default shell pins *stable* (now 1.101.0),
 > and stable rustdoc rejects it (`rustdoc -Z unstable-options --output-format json` →
 > "the option `Z` is only accepted on the nightly compiler"). So these tools
 > cannot run in the default shell as-is.
