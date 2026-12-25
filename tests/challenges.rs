@@ -7,8 +7,11 @@
 
 use futures_util::StreamExt;
 use litchee::LichessClient;
-use litchee::api::gameplay::challenges::LichessChallengeColor;
-use litchee::model::LichessColor;
+use litchee::api::gameplay::challenges::{
+    GameRule, LichessChallengeColor, LichessChallengeOutcome, LichessChallengeUpdate,
+    LichessDeclineReason,
+};
+use litchee::model::{LichessColor, LichessGameSource};
 use wiremock::matchers::{
     body_string_contains, header, method, path, query_param, query_param_is_missing,
 };
@@ -57,7 +60,7 @@ async fn challenge_user_posts_clock_form_fields() {
         .rated(true)
         .clock(600, 0)
         .color(LichessChallengeColor::White)
-        .rules("noRematch")
+        .rules(&[GameRule::NoRematch])
         .send()
         .await
         .unwrap();
@@ -68,7 +71,14 @@ async fn challenge_user_posts_clock_form_fields() {
 #[tokio::test]
 async fn challenge_stream_sends_keep_alive_and_streams_status() {
     let server = MockServer::start().await;
-    let body = "{\"challenge\":{\"id\":\"c1\"}}\n{\"done\":\"accepted\"}\n";
+    let body = concat!(
+        r#"{"id":"c1","url":"u","status":"created"}"#,
+        "
+",
+        r#"{"done":"accepted"}"#,
+        "
+",
+    );
     Mock::given(method("POST"))
         .and(path("/api/challenge/bobby"))
         .and(header("accept", "application/x-ndjson"))
@@ -86,7 +96,14 @@ async fn challenge_stream_sends_keep_alive_and_streams_status() {
         .unwrap();
     let updates: Vec<_> = stream.collect().await;
     assert_eq!(updates.len(), 2);
-    assert_eq!(updates[1].as_ref().unwrap()["done"], "accepted");
+    assert!(matches!(
+        updates[0].as_ref().unwrap(),
+        LichessChallengeUpdate::Created(challenge) if challenge.id == "c1"
+    ));
+    assert_eq!(
+        *updates[1].as_ref().unwrap(),
+        LichessChallengeUpdate::Done(LichessChallengeOutcome::Accepted)
+    );
 }
 
 #[tokio::test]
@@ -95,10 +112,11 @@ async fn challenge_ai_returns_a_game() {
     Mock::given(method("POST"))
         .and(path("/api/challenge/ai"))
         .and(body_string_contains("level=5"))
-        .respond_with(ResponseTemplate::new(200).set_body_string(r#"{"id":"aiGame12"}"#))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/challenge_ai.json")),
+        )
         .mount(&server)
         .await;
-
     let game = client(&server)
         .challenges()
         .challenge_ai(5)
@@ -106,8 +124,9 @@ async fn challenge_ai_returns_a_game() {
         .send()
         .await
         .unwrap();
-
-    assert_eq!(game.id, "aiGame12");
+    assert_eq!(game.id, "Xe0KZgVJ");
+    assert_eq!(game.source, Some(LichessGameSource::Ai));
+    assert!(game.status.is_some());
 }
 
 #[tokio::test]
@@ -139,7 +158,7 @@ async fn decline_sends_reason() {
 
     client(&server)
         .challenges()
-        .decline("abc", Some("later"))
+        .decline("abc", Some(LichessDeclineReason::Later))
         .await
         .unwrap();
 }
@@ -178,7 +197,7 @@ async fn create_open_posts_form() {
         .create_open()
         .rated(false)
         .clock(300, 0)
-        .rules("noRematch")
+        .rules(&[GameRule::NoRematch])
         .users("alice,bob")
         .expires_at(1_700_000_000_000)
         .send()

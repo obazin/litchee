@@ -6,6 +6,7 @@ use futures_util::stream::BoxStream;
 use reqwest::Method;
 use serde::{Deserialize, Serialize};
 
+use crate::api::gameplay::challenges::GameRule;
 use crate::api::gameplay::games::LichessGame;
 use crate::client::LichessClient;
 use crate::config::Host;
@@ -99,7 +100,7 @@ impl<'a> BulkGamesRequest<'a> {
         self
     }
 
-    /// Executes the export, streaming games as decoded JSON values.
+    /// Executes the export, streaming the decoded games.
     pub async fn stream(self) -> Result<BoxStream<'static, Result<LichessGame>>> {
         let request = self.request(http::ACCEPT_NDJSON);
         http::stream(request, self.client.max_line_bytes()).await
@@ -143,7 +144,7 @@ struct BulkPairingForm<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     message: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    rules: Option<&'a str>,
+    rules: Option<String>,
 }
 
 /// Builder for creating a bulk pairing.
@@ -227,10 +228,10 @@ impl<'a> BulkPairingRequest<'a> {
         self
     }
 
-    /// Sets extra game rules (comma-separated).
+    /// Sets extra game rules.
     #[must_use]
-    pub fn rules(mut self, rules: &'a str) -> Self {
-        self.form.rules = Some(rules);
+    pub fn rules(mut self, rules: &[GameRule]) -> Self {
+        self.form.rules = GameRule::join(rules);
         self
     }
 

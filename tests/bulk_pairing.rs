@@ -7,6 +7,7 @@
 
 use futures_util::StreamExt;
 use litchee::LichessClient;
+use litchee::api::gameplay::challenges::GameRule;
 use litchee::model::GameExportOptions;
 use wiremock::matchers::{body_string_contains, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -134,7 +135,7 @@ async fn create_posts_players_and_clock() {
         .clock(300, 0)
         .rated(false)
         .message("Have fun")
-        .rules("noRematch")
+        .rules(&[GameRule::NoRematch])
         .send()
         .await
         .unwrap();

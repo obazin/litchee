@@ -1,0 +1,21 @@
+{
+  "id": "Xe0KZgVJ",
+  "variant": {
+    "key": "standard",
+    "name": "Standard",
+    "short": "Std"
+  },
+  "speed": "correspondence",
+  "perf": "correspondence",
+  "rated": false,
+  "source": "ai",
+  "createdAt": 1796185171311,
+  "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "turns": 0,
+  "status": {
+    "id": 20,
+    "name": "started"
+  },
+  "player": "white",
+  "fullId": "Xe0KZgVJMmSK"
+}
