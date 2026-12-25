@@ -7,7 +7,7 @@
 
 use futures_util::StreamExt;
 use litchee::LichessClient;
-use litchee::api::training::studies::StudyChapterMode;
+use litchee::api::training::studies::{StudyChapterMode, StudyUserSelection, StudyVisibility};
 use litchee::model::{LichessColor, PgnExportOptions};
 use wiremock::matchers::{body_string_contains, method, path, query_param, query_param_is_missing};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -273,9 +273,9 @@ async fn create_study_returns_id() {
     let id = client(&server)
         .studies()
         .create_study("My Study")
-        .visibility("private")
+        .visibility(StudyVisibility::Private)
         .flair("activity.lichess")
-        .cloneable("nobody")
+        .cloneable(StudyUserSelection::Nobody)
         .sticky(false)
         .description(true)
         .send()

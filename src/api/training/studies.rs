@@ -225,19 +225,19 @@ struct StudyCreated {
 struct CreateStudyForm<'a> {
     name: &'a str,
     #[serde(skip_serializing_if = "Option::is_none")]
-    visibility: Option<&'a str>,
+    visibility: Option<StudyVisibility>,
     #[serde(skip_serializing_if = "Option::is_none")]
     flair: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    computer: Option<&'a str>,
+    computer: Option<StudyUserSelection>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    explorer: Option<&'a str>,
+    explorer: Option<StudyUserSelection>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    cloneable: Option<&'a str>,
+    cloneable: Option<StudyUserSelection>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    shareable: Option<&'a str>,
+    shareable: Option<StudyUserSelection>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    chat: Option<&'a str>,
+    chat: Option<StudyUserSelection>,
     #[serde(skip_serializing_if = "Option::is_none")]
     sticky: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -265,7 +265,7 @@ impl<'a> CreateStudyRequest<'a> {
 
     /// Sets the visibility (`public`, `unlisted`, or `private`).
     #[must_use]
-    pub fn visibility(mut self, visibility: &'a str) -> Self {
+    pub fn visibility(mut self, visibility: StudyVisibility) -> Self {
         self.form.visibility = Some(visibility);
         self
     }
@@ -279,35 +279,35 @@ impl<'a> CreateStudyRequest<'a> {
 
     /// Sets who may use computer analysis (`everyone`/`contributor`/`nobody`).
     #[must_use]
-    pub fn computer(mut self, computer: &'a str) -> Self {
+    pub fn computer(mut self, computer: StudyUserSelection) -> Self {
         self.form.computer = Some(computer);
         self
     }
 
     /// Sets who may use the opening explorer.
     #[must_use]
-    pub fn explorer(mut self, explorer: &'a str) -> Self {
+    pub fn explorer(mut self, explorer: StudyUserSelection) -> Self {
         self.form.explorer = Some(explorer);
         self
     }
 
     /// Sets who may clone the study.
     #[must_use]
-    pub fn cloneable(mut self, cloneable: &'a str) -> Self {
+    pub fn cloneable(mut self, cloneable: StudyUserSelection) -> Self {
         self.form.cloneable = Some(cloneable);
         self
     }
 
     /// Sets who may share/export the study.
     #[must_use]
-    pub fn shareable(mut self, shareable: &'a str) -> Self {
+    pub fn shareable(mut self, shareable: StudyUserSelection) -> Self {
         self.form.shareable = Some(shareable);
         self
     }
 
     /// Sets who may use the chat.
     #[must_use]
-    pub fn chat(mut self, chat: &'a str) -> Self {
+    pub fn chat(mut self, chat: StudyUserSelection) -> Self {
         self.form.chat = Some(chat);
         self
     }
@@ -465,6 +465,36 @@ pub struct LichessStudyImportResult {
     pub error: Option<String>,
 }
 
+/// Who can see a study.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum StudyVisibility {
+    /// Everyone.
+    Public,
+    /// Anyone with the link.
+    Unlisted,
+    /// Members only.
+    Private,
+}
+
+/// Who may use a study feature.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[serde(rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum StudyUserSelection {
+    /// Nobody.
+    Nobody,
+    /// The owner.
+    Owner,
+    /// Contributors.
+    Contributor,
+    /// Members.
+    Member,
+    /// Everyone.
+    Everyone,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -496,7 +526,7 @@ mod tests {
     fn serializes_create_study_form() {
         let form = CreateStudyForm {
             name: "My Study",
-            visibility: Some("private"),
+            visibility: Some(StudyVisibility::Private),
             flair: Some("smileys.slightly-smiling-face"),
             sticky: Some(false),
             description: Some(true),
