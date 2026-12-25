@@ -3,6 +3,43 @@
 All notable changes to **litchee** are documented in this file. It is generated
 from [Conventional Commits](https://www.conventionalcommits.org) by
 [git-cliff](https://git-cliff.org) — edit commit messages, not this file.
+## [v0.4.0](https://github.com/obazin/litchee/releases/tag/v0.4.0) — 2026-12-25
+Changes since [v0.3.3](https://github.com/obazin/litchee/releases/tag/v0.3.3).
+
+
+### Breaking changes
+- **tablebase:** TablebaseApi::standard takes Option<TablebaseDtc>.
+- **engine:** ExternalEngineApi::analyse yields LichessEngineAnalysis. LichessEngineWork has the typed, required fields id, work and engine. Engine variants are LichessUciVariant.
+- **oauth:** OAuthApi::test_tokens returns HashMap<String, Option<LichessTokenInfo>>.
+- **relations:** RelationsApi::following yields LichessUserExtended; the fields of LichessUser are under its user field.
+- **users:** LichessPerfStat::user is a LichessPerfStatUser, and LichessUserStatus::playing is a LichessPlaying. UsersApi::perf_stats and top take LichessPerfType. The documented activity categories moved from LichessActivity::other to named fields. LichessStreamDetails::service is Option<LichessStreamingService>, and LichessMatchup is #[non_exhaustive].
+- **studies:** CreateStudyRequest::visibility takes StudyVisibility; computer, explorer, cloneable, shareable and chat take StudyUserSelection.
+- **puzzles:** The fields of LichessPuzzleDashboard, LichessStormDashboard and LichessPuzzleReplay are typed and no longer optional. PuzzlesApi::racer returns LichessPuzzleRaceResults. The difficulty is a PuzzleDifficulty, and LichessPuzzlePerf::key is Option<LichessPerfType>.
+- **broadcasts:** BroadcastsApi::by_user returns a LichessBroadcastPage, which also replaces LichessBroadcastSearchPage. TourRequest has a target parameter, CreateTour or EditTour, and sending an edit returns (). LichessBroadcastTop, LichessBroadcastRoundView, LichessBroadcastPlayerEntry, LichessBroadcastMyRound and LichessBroadcastPushResult have named, typed fields. team_standings returns LichessBroadcastTeamStanding. The visibility, fide_tc, tiebreaks, sync_source and status setters take enums.
+- **tournaments:** LichessArenaFull::starts_at is Option<String>. ArenaApi::played_by yields LichessArenaPlayed. Tournament statuses are LichessTournamentStatus in LichessArena, LichessSwiss, ArenaApi::created_by and TeamTournamentQuery::status. LichessArenaPerf::key is Option<LichessPerfType>, LichessSwiss::variant is Option<LichessVariantKey>, and CreateSwissRequest::chat_for takes SwissChatAccess.
+- **board:** SeekRequest::color takes LichessChallengeColor and SeekRequest::send yields LichessSeek. LichessGameEventInfo::source is Option<LichessGameSource>, and the documented fields of LichessGameEventInfo moved from its other map to named fields.
+- **challenges:** AiChallengeRequest::send returns LichessAiGame. ChallengesApi::decline takes Option<LichessDeclineReason>. The rules setters of challenges, open challenges and bulk pairings take &[GameRule]. ChallengeRequest::stream yields LichessChallengeUpdate. LichessChallenge::direction is Option<LichessChallengeDirection>.
+- **games:** GamesApi::stream_by_users and stream_by_ids yield LichessStreamedGame. UserGamesRequest::perf_type takes &[LichessPerfType] and color takes LichessColor. LichessGame::source and LichessNowPlayingGame::source are Option<LichessGameSource>, and LichessMoveJudgment::name is LichessJudgmentName. The full-message fields of LichessGameMoveUpdate moved from its other map to named fields.
+- **model:** LichessPlayTime is now #[non_exhaustive], so it can no longer be built with a struct literal outside the crate.
+- **account:** AccountApi::set_kid_mode has been removed because Lichess deleted the POST /api/account/kid endpoint it called. Callers that enabled or disabled kid mode through this client must drop those calls; kid mode can no longer be set via the Lichess API. Reading the flag with AccountApi::kid_mode is unaffected.
+
+
+### Features
+- **opening-explorer:** Model move openings, performance and queue position
+- **users:** Add approved streamer channels endpoint
+- **games:** Model abortedBy on exported games
+
+
+### Refactor
+- **swiss:** Split the concern into model and request modules
+- **arena:** Move the parts of the arena view to their own module
+- **games:** Move the stream types to their own module
+
+
+### Dependencies & spec
+- Bump vendored Lichess API spec to v2.0.190
+- Bump vendored Lichess API spec to v2.0.189
+- **deps:** Bump the cargo-minor-patch group across 1 directory with 3 updates (#111)
 ## [v0.3.3](https://github.com/obazin/litchee/releases/tag/v0.3.3) — 2026-12-16
 Changes since [v0.3.2](https://github.com/obazin/litchee/releases/tag/v0.3.2).
 
