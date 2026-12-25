@@ -5,7 +5,8 @@ use reqwest::Method;
 use reqwest::header::ACCEPT;
 
 use super::GamesApi;
-use super::model::{LichessGame, LichessGameMoveUpdate, LichessStreamedGame};
+use super::model::LichessGame;
+use super::streamed::{LichessGameMoveUpdate, LichessStreamedGame};
 use crate::config::Host;
 use crate::error::Result;
 use crate::http;

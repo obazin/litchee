@@ -12,6 +12,7 @@ use crate::http;
 mod export;
 mod model;
 mod stream;
+mod streamed;
 
 pub use export::{
     CurrentGameRequest, ExportBookmarksRequest, ExportByIdsRequest, GameExportRequest, GameSort,
@@ -19,11 +20,14 @@ pub use export::{
 };
 pub use model::{
     LichessAnalysisPhases, LichessGame, LichessGameArenaTour, LichessGameChatMessage,
-    LichessGameClock, LichessGameDivision, LichessGameMoveAnalysis, LichessGameMoveUpdate,
-    LichessGameOpening, LichessGamePlayer, LichessGamePlayers, LichessGameStatus,
-    LichessGameStatusName, LichessGameSwissTour, LichessImportedGame, LichessJudgmentName,
-    LichessMoveJudgment, LichessNowPlaying, LichessNowPlayingGame, LichessNowPlayingOpponent,
-    LichessPlayerAnalysis, LichessSpectatorChat, LichessStreamedGame, LichessStreamedGameClock,
+    LichessGameClock, LichessGameDivision, LichessGameMoveAnalysis, LichessGameOpening,
+    LichessGamePlayer, LichessGamePlayers, LichessGameStatus, LichessGameStatusName,
+    LichessGameSwissTour, LichessImportedGame, LichessJudgmentName, LichessMoveJudgment,
+    LichessNowPlaying, LichessNowPlayingGame, LichessNowPlayingOpponent, LichessPlayerAnalysis,
+    LichessSpectatorChat,
+};
+pub use streamed::{
+    LichessGameMoveUpdate, LichessStreamedGame, LichessStreamedGameClock,
     LichessStreamedGamePlayer, LichessStreamedGamePlayers,
 };
 
