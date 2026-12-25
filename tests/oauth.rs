@@ -131,16 +131,16 @@ async fn test_tokens_returns_map() {
     Mock::given(method("POST"))
         .and(path("/api/token/test"))
         .respond_with(
-            ResponseTemplate::new(200)
-                .set_body_string(r#"{"tok1":{"userId":"bob","scopes":"board:play"},"tok2":null}"#),
+            ResponseTemplate::new(200).set_body_string(include_str!("fixtures/token_test.json")),
         )
         .mount(&server)
         .await;
     let map = client(&server)
         .oauth()
-        .test_tokens(&["tok1", "tok2"])
+        .test_tokens(&["lip_jose", "lip_badToken"])
         .await
         .unwrap();
-    assert!(map["tok1"].is_object());
-    assert!(map["tok2"].is_null());
+    let info = map["lip_jose"].as_ref().unwrap();
+    assert_eq!(info.user_id, "jose");
+    assert!(map.values().any(Option::is_none));
 }

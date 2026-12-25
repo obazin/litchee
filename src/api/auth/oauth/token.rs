@@ -1,6 +1,6 @@
 //! The access token returned by the `OAuth2` token endpoint.
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::secret::Secret;
 
@@ -17,6 +17,20 @@ pub struct LichessToken {
     pub token_type: String,
     /// Lifetime of the token in seconds.
     pub expires_in: u64,
+}
+
+/// What Lichess knows about an access token. `POST /api/token/test`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[non_exhaustive]
+pub struct LichessTokenInfo {
+    /// The user the token belongs to.
+    pub user_id: String,
+    /// The granted scopes, comma-separated (empty when there are none).
+    pub scopes: String,
+    /// When the token expires (Unix milliseconds); `None` if it never does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<i64>,
 }
 
 #[cfg(test)]

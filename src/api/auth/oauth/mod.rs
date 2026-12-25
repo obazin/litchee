@@ -19,7 +19,9 @@ mod token;
 
 pub use pkce::PkceVerifier;
 pub use scope::Scope;
-pub use token::LichessToken;
+pub use token::{LichessToken, LichessTokenInfo};
+
+use std::collections::HashMap;
 
 use reqwest::Method;
 use serde::Deserialize;
@@ -183,13 +185,13 @@ impl<'a> OauthApi<'a> {
     }
 
     /// Tests a set of personal access tokens, returning a map from each token to
-    /// its info (`userId`, `scopes`, `expires`) or `null` if invalid.
+    /// its info, or `None` if it is invalid.
     ///
     /// `POST /api/token/test`
     pub async fn test_tokens(
         &self,
         tokens: &[&str],
-    ) -> Result<std::collections::HashMap<String, serde_json::Value>> {
+    ) -> Result<HashMap<String, Option<LichessTokenInfo>>> {
         let request = self
             .client
             .request(Method::POST, Host::Default, "/api/token/test")
