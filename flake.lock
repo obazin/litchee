@@ -85,11 +85,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1798228029,
-        "narHash": "sha256-HXRKp9RNDhPnt8UBiGvfAZ0Bsvpguh1ZCeF8+yw0VGA=",
+        "lastModified": 1798533805,
+        "narHash": "sha256-t69Cve3TpgtLn+ZEQ1fjHbdPJrR2AAJStmF8PtIdajc=",
         "owner": "obazin",
         "repo": "rust-projects",
-        "rev": "56ce59c57d791059986211c9ae5273d24c08a592",
+        "rev": "6aee857ff480bd0c990aef9e0cc3fdcbddfbffa7",
         "type": "github"
       },
       "original": {
