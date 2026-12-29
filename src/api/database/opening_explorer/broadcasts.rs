@@ -1,7 +1,7 @@
-//! The `/broadcasts` database (experimental): over-the-board games relayed by
+//! The `/broadcasts` database: over-the-board games relayed by
 //! [Lichess broadcasts](https://lichess.org/broadcast).
 //!
-//! Ratings are those of the broadcasts, mostly FIDE ratings. With a FIDE
+//! Ratings are mostly FIDE ratings. With a FIDE
 //! [`player`](BroadcastsExplorerRequest::player) and
 //! [`color`](BroadcastsExplorerRequest::color), only that player's games are
 //! returned and moves carry the opponents' average rating and the player's
