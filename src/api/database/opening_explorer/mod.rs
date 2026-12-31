@@ -187,7 +187,7 @@ impl<'a> OpeningExplorerApi<'a> {
         PlayerExplorerRequest::new(self.client, player, color, fen)
     }
 
-    /// Looks up a position in the broadcasts database (experimental).
+    /// Looks up a position in the broadcasts database.
     /// `GET /broadcasts`
     ///
     /// Over-the-board games relayed by Lichess broadcasts. Returns a builder;
